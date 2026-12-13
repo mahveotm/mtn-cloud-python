@@ -23,7 +23,8 @@ Docs: [mtn-cloud-python](https://mahveotm.github.io/mtn-cloud-python/)
 
 ## Installation
 
-Supports Python 3.10–3.15. Python 3.14 and 3.15 are included in CI on Linux, macOS, and Windows.
+Supports Python 3.10–3.15. Python 3.16 support is experimental and tested in a non-blocking Linux CI job.
+On Python 3.16, installation may require a Rust toolchain to build `pydantic-core` from source.
 
 ```bash
 pip install mtn-cloud
