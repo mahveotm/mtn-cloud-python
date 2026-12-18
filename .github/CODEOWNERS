@@ -2,3 +2,6 @@
 /.github/dependabot.yml @mahveotm
 /pyproject.toml @mahveotm
 /src/mtn_cloud/ @mahveotm
+
+/scripts/ @mahveotm
+/.github/zizmor.txt @mahveotm
