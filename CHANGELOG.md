@@ -10,19 +10,28 @@ This changelog covers published releases from 0.3.1 onward. See the
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-13
+
 ### Added
 
 - Experimental CI coverage for Python 3.16 prereleases on Linux.
-
-- `cloud.routers.list_external_networks()` and `get_external_network()` for
-  discovering available router gateways by group and resource-pool name, with
-  unambiguous cloud selection and typed names/IDs.
 
 ### Changed
 
 - Raised the minimum runtime dependencies to Requests 2.34.2, Pydantic 2.14.4,
   pydantic-settings 2.15.0, typing-extensions 4.16.0, and urllib3 2.8.0.
   Updated build, development, and documentation dependencies as well.
+
+## [0.4.2] - 2026-11-01
+
+The Git tag points to source declaring 0.4.1. The version bump is in
+commit `e8775e0` immediately after the tag.
+
+### Added
+
+- `cloud.routers.list_external_networks()` and `get_external_network()` for
+  discovering available router gateways by group and resource-pool name, with
+  unambiguous cloud selection and typed names/IDs.
 
 ### Fixed
 

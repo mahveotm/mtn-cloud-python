@@ -4,14 +4,21 @@ permissions:
   contents: read
 
 on:
+  workflow_call:
+    inputs:
+      target:
+        description: Destination requested by the publishing workflow
+        type: string
+        required: true
+    outputs:
+      artifact-id:
+        description: Verified wheel and source distribution
+        value: ${{ jobs.package.outputs.artifact-id }}
   push:
     branches:
       - main
       - dev
   pull_request:
-    types:
-      - opened
-      - synchronize
   schedule:
     # Run every Monday at midnight
     - cron: "0 0 * * 1"
@@ -19,26 +26,27 @@ on:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install ruff mypy pydantic pydantic-settings types-requests
+          pip install -e ".[dev]"
 
       - name: Ruff check
-        run: ruff check src tests
+        run: ruff check src tests scripts
 
       - name: Ruff format check
-        run: ruff format src tests --check
+        run: ruff format src tests scripts --check
 
   test:
     strategy:
@@ -62,14 +70,15 @@ jobs:
       fail-fast: false
     continue-on-error: ${{ matrix.experimental == true }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
           allow-prereleases: ${{ matrix.experimental == true }}
@@ -80,11 +89,11 @@ jobs:
           pip install -e ".[dev]"
 
       - name: Create coverage directory
-        run: mkdir -p coverage
+        run: python -c "from pathlib import Path; Path('coverage').mkdir(exist_ok=True)"
 
       - name: Run tests with coverage
         run: |
-          pytest tests/ -v --cov=mtn_cloud --cov-report=xml:coverage/coverage.xml --cov-report=term-missing
+          pytest tests/ --disable-socket -v --cov=mtn_cloud --cov-report=xml:coverage/coverage.xml --cov-report=term-missing
         env:
           COVERAGE_FILE: coverage/.coverage.${{ runner.os }}-py${{ matrix.python-version }}
 
@@ -122,21 +131,21 @@ jobs:
 
       - name: Upload coverage
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-${{ runner.os }}-${{ matrix.python-version }}
-          path: coverage/
-          include-hidden-files: true
+          path: coverage/coverage.xml
 
   type-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -148,17 +157,90 @@ jobs:
       - name: Run mypy
         run: mypy src/mtn_cloud
 
-  # Ensure all jobs pass
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ".[docs]"
+      - run: mkdocs build --strict
+
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check workflow syntax and shell scripts
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          shellcheck scripts/check-package.sh
+      - name: Audit workflows
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zizmor"
+          "$RUNNER_TEMP/zizmor/bin/pip" install --only-binary=:all: --require-hashes -r .github/zizmor.txt
+          "$RUNNER_TEMP/zizmor/bin/zizmor" --offline .github/workflows
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Audit resolved runtime dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/runtime"
+          "$RUNNER_TEMP/runtime/bin/python" -m pip install -e .
+          "$RUNNER_TEMP/runtime/bin/python" -m pip freeze --exclude-editable > "$RUNNER_TEMP/runtime.txt"
+          python -m pip install pip-audit==2.10.1
+          pip-audit --strict --no-deps --disable-pip -r "$RUNNER_TEMP/runtime.txt"
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build twine
+      - run: bash scripts/check-package.sh
+        env:
+          PUBLISH_TARGET: ${{ inputs.target }}
+      - name: Save the verified distributions for publishing
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
   check:
     if: always()
-    needs:
-      - lint
-      - test
-      - type-check
+    needs: [lint, test, type-check, docs, workflows, audit, package]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
     steps:
-      - name: Decide whether the needed jobs succeeded or failed
-        uses: re-actors/alls-green@release/v1
-        with:
-          jobs: ${{ toJSON(needs) }}
-          allowed-skips: test
+      - name: Require every mandatory job to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ',') }}
+        run: |
+          [[ "$RESULTS" =~ ^success(,success)*$ ]]
