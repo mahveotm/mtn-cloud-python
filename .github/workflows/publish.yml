@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Publish target (PyPI requires the matching version tag, TestPyPI accepts main)'
+        description: 'Publish target (use main or the matching version tag for PyPI)'
         required: true
         default: 'testpypi'
         type: choice
@@ -51,8 +51,10 @@ jobs:
   publish-pypi:
     needs: verify
     if: >-
-      needs.verify.outputs.artifact-id != '' && github.ref_type == 'tag' &&
-      (github.event_name == 'release' || inputs.target == 'pypi')
+      needs.verify.outputs.artifact-id != '' &&
+      ((github.event_name == 'release' && github.ref_type == 'tag') ||
+       (github.event_name == 'workflow_dispatch' && inputs.target == 'pypi' &&
+        (github.ref == 'refs/heads/main' || github.ref_type == 'tag')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: pypi

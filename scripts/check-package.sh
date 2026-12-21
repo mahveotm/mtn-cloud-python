@@ -5,26 +5,24 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 root=$PWD
 version=$(python -I -c 'import runpy; print(runpy.run_path("src/mtn_cloud/_version.py")["__version__"])')
-if [[ ${GITHUB_EVENT_NAME:-} == release || ${PUBLISH_TARGET:-} == pypi || ${GITHUB_REF:-} == refs/tags/* ]]; then
-    if [[ ${GITHUB_REF:-} != "refs/tags/v$version" ]]; then
-        {
-            printf 'Selected Git ref is %s. Package version is %s.\n' "${GITHUB_REF:-<unset>}" "$version"
-            if [[ ${GITHUB_ACTIONS:-} == true ]]; then
-                printf '::error title=Package version and Git ref mismatch::'
-            fi
-            printf 'PyPI and tag builds require refs/tags/v%s. Start a new run on that tag or use TestPyPI from main.\n' "$version"
-            if [[ ${PUBLISH_TARGET:-} == pypi || ${GITHUB_EVENT_NAME:-} == release ]]; then
-                printf 'For PyPI, confirm that tag v%s points to the intended commit, then run\n' "$version"
-                printf '  gh workflow run publish.yml --ref v%s -f target=pypi\n' "$version"
-            fi
-            printf 'For TestPyPI, run\n  gh workflow run publish.yml --ref main -f target=testpypi\n'
-        } >&2
+ref=${GITHUB_REF:-}
+if [[ ${GITHUB_EVENT_NAME:-} == release || $ref == refs/tags/* ]]; then
+    if [[ $ref != "refs/tags/v$version" ]]; then
+        printf '::error::Expected refs/tags/v%s for this package, got %s. Use the matching tag or start a manual run from main.\n' "$version" "${ref:-<unset>}" >&2
         exit 1
     fi
+elif [[ ${PUBLISH_TARGET:-} == pypi && ( ${GITHUB_EVENT_NAME:-} != workflow_dispatch || $ref != refs/heads/main ) ]]; then
+    printf '::error::Cannot publish %s to PyPI. Start a new run from main or v%s.\n' "${ref:-<unset>}" "$version" >&2
+    exit 1
 fi
 
+# Exclude the release being built, even when a maintainer selects main after tagging.
+exclude=""
+if [[ ${PUBLISH_TARGET:-} == pypi || $ref == refs/tags/* ]]; then
+    exclude="v$version"
+fi
 baseline=$(git tag --merged HEAD --sort=-version:refname |
-    awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && "refs/tags/" $0 != ENVIRON["GITHUB_REF"] { print; exit }')
+    awk -v exclude="$exclude" '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && $0 != exclude { print; exit }')
 [[ -n "$baseline" ]] || { echo "Fetch stable tags and history before checking compatibility" >&2; exit 1; }
 echo "Checking $baseline -> $version"
 mkdir "$work/base"
