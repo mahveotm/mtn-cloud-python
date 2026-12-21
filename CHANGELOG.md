@@ -10,12 +10,13 @@ This changelog covers published releases from 0.3.1 onward. See the
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-21
+
 ### Added
 
 - Rotating token files, client placement defaults, merged labels and tags, and configuration for pinned placement files and VM recovery policies.
 - Tenant-scoped plan and instance discovery, exact inventory filters, confirmed snapshot restore and digest-checked MOS file uploads.
 - Field comparison against Terraform provider `e1dd664` with Python targets and lifecycle differences.
-
 - Read-only project discovery with `cloud.projects`, project-scoped instance and network lookups, and a project inventory example.
 - Explicit primary and secondary VM networks, plan-sized disks, agent observation, floating addresses, power schedules and attachment updates.
 - IP pools, network domains, router updates, peering, cloud firewall rules, load balancers and TLS certificates.
@@ -140,8 +141,11 @@ commit `e8775e0` immediately after the tag.
 - Network-type discovery requests up to 500 entries so OpenStack types beyond
   the default first page can be found.
 
-[Unreleased]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.4.0...HEAD
-[0.4.1]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.4.0...0.4.1
+[Unreleased]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.4.3...v0.5.0
+[0.4.3]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.4.2...v0.4.3
+[0.4.2]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.3.4...v0.4.0
 [0.3.4]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/mahveotm/mtn-cloud-python/compare/77459ec702ab8f7990376fc383447a0a4407c8ec...v0.3.3
