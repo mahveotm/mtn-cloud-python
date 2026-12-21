@@ -444,74 +444,7 @@ suffix so the SDK identity is preserved.
 
 ## Contributing
 
-Contributions are welcome. Open an issue or submit a PR. Run the local checks
-in a virtual environment from the repository root.
-
-```bash
-python -m pip install -e '.[dev,docs]' build twine
-ruff check src tests scripts
-ruff format src tests scripts --check
-mypy src/mtn_cloud
-python -m pytest --disable-socket
-mkdocs build --strict
-bash scripts/check-package.sh
-```
-
-The package check needs Bash, a clean `dist/` and full Git history with tags.
-It builds both distributions, upgrades a temporary installation of the highest
-reachable stable tag to the wheel, then compares the result with a clean
-source install. It checks exported names, manager signatures, Pydantic fields
-and a mocked inventory call. Review behavioral changes separately.
-Dependency installation needs package registry access. No cloud credentials
-are needed.
-
-CI runs on pull requests, pushes to main and dev, and Mondays at 00:00 UTC.
-Use the **Test / check** result for branch protection. Publishing reruns CI
-on the selected commit and uses the verified artifacts from that run.
-
-### Manual publishing
-
-The [Publish to PyPI workflow](https://github.com/mahveotm/mtn-cloud-python/actions/workflows/publish.yml)
-supports manual runs without a GitHub release. Pushing a tag alone does
-not publish a package. Publishing a GitHub release also triggers production
-publishing, so choose one route per version.
-
-Run the commands below from the repository root with the
-[GitHub CLI](https://cli.github.com/manual/gh_workflow_run) signed in to an
-account with write access.
-
-**TestPyPI** is the default target. In GitHub Actions, open **Publish to PyPI**,
-choose **Run workflow**, select `main` and leave the target set to `testpypi`.
-The equivalent command is
-
-```bash
-gh workflow run publish.yml --ref main -f target=testpypi
-```
-
-**Production PyPI** requires a pushed tag named `v` followed by the exact
-package version. For example, to publish `0.5.1`, first check that the signed
-tag points to the intended commit and contains that version.
-
-```bash
-git fetch origin --tags
-git verify-tag v0.5.1
-git log -1 --oneline v0.5.1
-git show v0.5.1:src/mtn_cloud/_version.py
-```
-
-Once verified, start the production run using the tag as the workflow ref.
-Replace `v0.5.1` throughout with the tag for your release.
-
-```bash
-gh workflow run publish.yml --ref v0.5.1 -f target=pypi
-```
-
-If verification reports a ref mismatch, start a **new run** with the correct
-ref. Rerunning the failed job keeps its original ref. Check the verification
-and upload jobs in Actions, then confirm the version on
-[TestPyPI](https://test.pypi.org/project/mtn-cloud/) or
-[PyPI](https://pypi.org/project/mtn-cloud/). Keep the two trusted publishing
-environments separate.
+Issues and pull requests are welcome. See the [contributing guide](https://github.com/mahveotm/mtn-cloud-python/blob/main/.github/CONTRIBUTING.md) for setup and local checks.
 
 ## License
 
