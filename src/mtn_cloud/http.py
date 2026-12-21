@@ -2,6 +2,10 @@
 
 import logging
 import math
+import re
+import stat
+import threading
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -13,6 +17,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.exceptions import TimeoutError as Urllib3TimeoutError
 from urllib3.util.retry import Retry
 
+from mtn_cloud._sensitive import is_sensitive_key
 from mtn_cloud.config import MTNCloudConfig
 from mtn_cloud.exceptions import (
     AuthenticationError,
@@ -28,6 +33,7 @@ from mtn_cloud.exceptions import (
 from mtn_cloud.exceptions import (
     TimeoutError as MTNTimeoutError,
 )
+from mtn_cloud.placement import check_write, https_origin
 
 logger = logging.getLogger("mtn_cloud.http")
 
@@ -36,25 +42,22 @@ SAFE_RETRY_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 REDACTED = "<redacted>"
 MAX_LOG_VALUE_LENGTH = 4_096
 
-_SENSITIVE_KEY_FRAGMENTS = (
-    "accesskey",
-    "accesstoken",
-    "apikey",
-    "authorization",
-    "cookie",
-    "credential",
-    "password",
-    "passwd",
-    "privatekey",
-    "secret",
-    "token",
-)
 
-
-def _is_sensitive_key(key: Any) -> bool:
-    """Return whether a mapping key conventionally contains secret material."""
-    normalized = "".join(character for character in str(key).lower() if character.isalnum())
-    return any(fragment in normalized for fragment in _SENSITIVE_KEY_FRAGMENTS)
+def price_policy_message(value: Any) -> str:
+    """Extract only supported overage values from an otherwise untrusted error."""
+    if not isinstance(value, str) or "price policy" not in value.lower():
+        return ""
+    match = re.search(
+        r"\bexceed(?:s|ed)?\s+price\s+policy\s+limits?\s+by\s+(NGN|USD)\s*((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.[0-9]{2})\b",
+        value,
+        re.IGNORECASE | re.ASCII,
+    )
+    if match:
+        return (
+            f"MTN price policy exceeded by {match[1].upper()} {match[2]}. "
+            "The service price is unknown. Check for partial resources before retrying."
+        )
+    return "MTN price policy rejected this request. Check the spending limit and any partial resources."
 
 
 def _redact_sensitive(value: Any, *, known_secrets: Sequence[str] = ()) -> Any:
@@ -65,7 +68,7 @@ def _redact_sensitive(value: Any, *, known_secrets: Sequence[str] = ()) -> Any:
         return {
             key: (
                 REDACTED
-                if _is_sensitive_key(key)
+                if is_sensitive_key(key)
                 else _redact_sensitive(item, known_secrets=known_secrets)
             )
             for key, item in value.items()
@@ -80,6 +83,10 @@ def _redact_sensitive(value: Any, *, known_secrets: Sequence[str] = ()) -> Any:
             redacted = redacted.replace(secret, REDACTED)
         return redacted
     return value
+
+
+class _RefusedToken(AuthenticationError):
+    """A verified 401 from the identity endpoint permits one file refresh."""
 
 
 class HTTPClient:
@@ -105,6 +112,13 @@ class HTTPClient:
         self.config = config
         self._session: requests.Session | None = None
         self._token: str | None = None
+
+        self.recovery_locks: defaultdict[int, threading.RLock] = defaultdict(threading.RLock)
+        self.pending_restores: set[int] = set()
+        self._auth_lock = threading.RLock()
+        self._verified_token: str | None = None
+        self._tenant: int | None = None
+        self._principal: int | None = None
 
         if config.token:
             self._token = config.get_token_value()
@@ -144,7 +158,86 @@ class HTTPClient:
 
         return session
 
+    def require_verified_https(self) -> None:
+        """Refuse secret transfers and identity checks on insecure consoles."""
+        if not self.config.verify_ssl:
+            raise ValueError("Verified HTTPS is required")
+        https_origin(self.config.url)
+
     def authenticate(self) -> str:
+        """Verify the initial credential and every replacement before using it."""
+        return self._authenticate()
+
+    def _authenticate(self, *, verify: bool = False, rejected: str | None = None) -> str:
+        with self._auth_lock:
+            if self.config.placement_policy:
+                self.config.placement_policy.check(self.config.url)
+            guarded = (
+                verify
+                or self.config.expected_tenant_id
+                or self.config.allowed_principal_ids
+                or self._tenant
+            )
+            if guarded or self.config.token_file:
+                self.require_verified_https()
+            while True:
+                token = self._access_token()
+                if token == rejected:
+                    self._token = None
+                    raise AuthenticationError(
+                        "Token was refused and has not changed", status_code=401
+                    )
+                if guarded and token != self._verified_token:
+                    try:
+                        self._verify_identity(token)
+                    except MTNCloudError as exc:
+                        if self.config.token_file:
+                            self._token = None
+                            if isinstance(exc, _RefusedToken) and rejected is None:
+                                rejected = token
+                                continue
+                        raise
+                    self._verified_token = token
+                return token
+
+    def verify_tenant(self, tenant_id: int | None = None) -> int:
+        """Bind the review session to one verified tenant and principal across token renewals."""
+        with self._auth_lock:
+            self._authenticate(verify=True)
+            if self._tenant is None or tenant_id is not None and self._tenant != tenant_id:
+                raise ForbiddenError("Unexpected MTN Cloud tenant")
+            return self._tenant
+
+    def _verify_identity(self, token: str) -> None:
+        try:
+            response = self.session.request(
+                method="GET",
+                url=self._build_url("/whoami"),
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=self.config.timeout,
+                allow_redirects=False,
+            )
+            user = self._handle_response(response, sensitive=True)["user"]
+            tenant, principal = user["account"]["id"], user["id"]
+            if any(type(i) is not int or i <= 0 for i in (tenant, principal)):
+                raise ValueError
+        except AuthenticationError:
+            raise _RefusedToken("MTN Cloud refused identity verification") from None
+        except (KeyError, TypeError, ValueError, MTNCloudError, requests.RequestException):
+            raise AuthenticationError("Could not verify MTN Cloud tenant and principal") from None
+        if self.config.expected_tenant_id not in (None, tenant) or self._tenant not in (
+            None,
+            tenant,
+        ):
+            raise ForbiddenError("Unexpected MTN Cloud tenant")
+        if self.config.allowed_principal_ids and principal not in self.config.allowed_principal_ids:
+            raise ForbiddenError("Unapproved MTN Cloud principal")
+        if self._principal not in (None, principal):
+            raise ForbiddenError("MTN Cloud principal changed during renewal")
+        self._tenant = tenant
+        self._principal = principal
+
+    def _access_token(self) -> str:
         """
         Authenticate and obtain an access token.
 
@@ -158,6 +251,25 @@ class HTTPClient:
         """
         if self._token:
             return self._token
+
+        if self.config.token_file is not None:
+            path = self.config.token_file
+            limit = 64 * 1024
+            try:
+                info = path.stat()
+                if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+                    raise ValueError
+                with path.open("rb") as stream:
+                    raw = stream.read(limit + 1)
+                token = raw.decode("ascii").strip()
+                if len(raw) > limit or not token or not re.fullmatch(r"[!-~]+", token):
+                    raise ValueError
+            except (OSError, ValueError):
+                raise AuthenticationError(
+                    "Expected one bearer token in a readable regular file of at most 64 KiB"
+                ) from None
+            self._token = token
+            return token
 
         if not self.config.username or not self.config.password:
             raise AuthenticationError(
@@ -182,6 +294,7 @@ class HTTPClient:
                 params=params,
                 data=data,
                 timeout=self.config.timeout,
+                allow_redirects=False,
             )
 
             if response.status_code != 200:
@@ -213,12 +326,30 @@ class HTTPClient:
         except requests.exceptions.RequestException as e:
             raise AuthenticationError(self._redact(f"Authentication request failed: {e}")) from None
 
-    def _get_headers(self) -> dict[str, str]:
-        """Get request headers with authentication."""
+    def _send_authenticated(
+        self, method: HTTPMethod, url: str, headers: dict[str, str] | None, **kwargs: Any
+    ) -> requests.Response:
+        if headers and any(key.lower() == "authorization" for key in headers):
+            raise ValueError("Configure authorization through MTNCloudConfig")
         token = self.authenticate()
-        return {
-            "Authorization": f"Bearer {token}",
-        }
+        for attempt in range(2):
+            response = self.session.request(
+                method=method,
+                url=url,
+                headers={**(headers or {}), "Authorization": f"Bearer {token}"},
+                allow_redirects=False,
+                **kwargs,
+            )
+            if response.status_code != 401 or self.config.token_file is None:
+                return response
+            with self._auth_lock:
+                if self._token == token:
+                    self._token = self._verified_token = None
+            # Never replay a mutation or a partially consumed upload.
+            if method != "GET" or attempt:
+                break
+            token = self._authenticate(rejected=token)
+        raise AuthenticationError("MTN Cloud rejected the file token", status_code=401)
 
     def request(
         self,
@@ -230,6 +361,8 @@ class HTTPClient:
         files: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
         timeout: float | None = None,
+        *,
+        sensitive: bool = False,
     ) -> dict[str, Any]:
         """
         Make an HTTP request to the MTN Cloud API.
@@ -243,6 +376,7 @@ class HTTPClient:
             files: Multipart file payload
             headers: Additional headers
             timeout: Request timeout override
+            sensitive: Suppress logs and error payloads for secret-bearing endpoints
 
         Returns:
             JSON response as dictionary
@@ -256,11 +390,19 @@ class HTTPClient:
             RateLimitError: On 429 responses
             ServerError: On 5xx responses
         """
+        # VM details can include arbitrary catalog inputs and environment variables.
+        if (
+            path == "/whoami"
+            or (method in ("GET", "POST", "PUT") and re.fullmatch(r"/instances(?:/[0-9]+)?", path))
+            or (method == "GET" and re.fullmatch(r"/storage-buckets(?:/[0-9]+)?", path))
+        ):
+            sensitive = True
+        if self.config.placement_policy and method != "GET":
+            check_write(self, self.config.placement_policy, method, path, json or {})
         url = self._build_url(path)
-        request_headers = {**self._get_headers(), **(headers or {})}
         request_timeout = timeout if timeout is not None else self.config.timeout
 
-        if self.config.debug:
+        if self.config.debug and not sensitive:
             logger.debug("Request: %s %s", method, self._redact(url))
             if params:
                 logger.debug("Params: %s", self._format_for_log(params))
@@ -272,20 +414,25 @@ class HTTPClient:
                 logger.debug("Multipart fields: %s", sorted(files))
 
         try:
-            response = self.session.request(
+            response = self._send_authenticated(
                 method=method,
                 url=url,
                 params=params,
                 json=json,
                 data=data,
                 files=files,
-                headers=request_headers,
+                headers=headers,
                 timeout=request_timeout,
             )
 
-            return self._handle_response(response)
+            return self._handle_response(response, sensitive=sensitive)
 
         except requests.exceptions.RequestException as e:
+            if sensitive:
+                error = self._transport_error(e, "sensitive endpoint", request_timeout)
+                if isinstance(error, MTNTimeoutError):
+                    raise error from None
+                raise MTNCloudError("Transport failed for sensitive request") from None
             raise self._transport_error(e, path, request_timeout) from None
 
     def _transport_error(
@@ -324,7 +471,9 @@ class HTTPClient:
             path = "/" + path
         return f"{self.config.api_url}{path}"
 
-    def _handle_response(self, response: requests.Response) -> dict[str, Any]:
+    def _handle_response(
+        self, response: requests.Response, *, sensitive: bool = False
+    ) -> dict[str, Any]:
         """
         Handle API response and raise appropriate exceptions.
 
@@ -340,8 +489,40 @@ class HTTPClient:
         request_id = response.headers.get("X-Request-Id")
 
         body = self._parse_response_body(response)
+        if sensitive and (not 200 <= response.status_code < 300 or body.get("success") is False):
+            fields = body.get("errors")
+            policy = (
+                price_policy_message(fields.get("policyErrorMessage"))
+                if isinstance(fields, dict)
+                else ""
+            )
+            safe: dict[str, Any] = {
+                "success": False,
+                "message": policy or "Sensitive request failed",
+            }
+            if response.status_code == 402:
+                for key in ("current", "limit"):
+                    if type(body.get(key)) is int:
+                        safe[key] = body[key]
+                quota = body.get("quotaType") or body.get("quota")
+                if isinstance(quota, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", quota):
+                    safe["quotaType"] = quota
+            body = safe
+            request_id = None
+        if (
+            200 <= response.status_code < 300
+            and "raw" in body
+            and (
+                "text/html" in response.headers.get("Content-Type", "").lower()
+                or str(body["raw"]).lstrip().lower().startswith(("<html", "<!doctype html"))
+            )
+        ):
+            raise MTNCloudError(
+                "Unexpected HTML from MTN Cloud. Check status before retrying.",
+                status_code=response.status_code,
+            )
 
-        if self.config.debug:
+        if self.config.debug and not sensitive:
             logger.debug("Response: %s", response.status_code)
             logger.debug("Body: %s", self._format_for_log(body))
 
@@ -372,6 +553,7 @@ class HTTPClient:
         if status_code == 401:
             if self.config.username and self.config.password:
                 self._token = None
+                self._verified_token = None
             raise AuthenticationError(
                 message=error_message,
                 status_code=status_code,
@@ -600,15 +782,14 @@ class HTTPClient:
         Useful for binary file download endpoints.
         """
         url = self._build_url(path)
-        request_headers = {**self._get_headers(), **(headers or {})}
         request_timeout = timeout if timeout is not None else self.config.timeout
 
         try:
-            response = self.session.request(
+            response = self._send_authenticated(
                 method="GET",
                 url=url,
                 params=params,
-                headers=request_headers,
+                headers=headers,
                 timeout=request_timeout,
             )
 

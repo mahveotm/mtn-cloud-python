@@ -11,6 +11,7 @@ This section documents the public SDK surface in endpoint-first format.
 - [Routers (`cloud.routers`)](./routers.md)
 - [Clouds (`cloud.clouds`)](./clouds.md)
 - [Groups (`cloud.groups`)](./groups.md)
+- [Projects (`cloud.projects`)](./projects.md)
 - [Plans (`cloud.plans`)](./plans.md)
 - [Storage Buckets (`cloud.storage_buckets`)](./storage-buckets.md)
 - [Archive Buckets (`cloud.archive_buckets`)](./archive-buckets.md)
@@ -18,7 +19,30 @@ This section documents the public SDK surface in endpoint-first format.
 - [Backups (`cloud.backups`)](./backups.md)
 - [Virtual Images (`cloud.virtual_images`)](./virtual-images.md)
 
+## Additional managers
+
+| Guide | Client attributes |
+| --- | --- |
+| [VM power schedules](instances.md#weekly-power-schedules) | `power_schedules` |
+| [IP pools, domains and peering](network-services.md) | `ip_pools`, `network_domains`, `network_peerings` |
+| [Load balancers and TLS](load-balancers.md) | `load_balancers`, `ssl_certificates` |
+| [Catalog and Kubernetes](catalog.md) | `catalog`, `catalog_orders`, `apps`, `kubernetes` |
+| [Block storage](volumes.md) | `storage_servers`, `datastores`, `volume_types`, `volumes` |
+| [MTN Object Storage](mos.md) | `mos` |
+| [Recovery readiness](recovery.md) | `recovery` |
+| [Automation](automation.md) | `tasks`, `workflows`, `execute_schedules`, `jobs` |
+| [Monitoring](monitoring.md) | `monitoring_checks`, `monitoring_groups`, `monitoring_alerts`, `contacts` |
+| [Identity and secrets](identity.md) | `users`, `user_groups`, `roles`, `key_pairs`, `credentials`, `cypher` |
+| [Administration](administration.md) | `budgets`, `environments`, `scale_thresholds`, `wiki_pages` |
+| [Tenant and placement controls](placements.md) | `placements` |
+| [Access and activity reviews](audits.md) | `audits` |
+| [VM exposure](exposure.md) | `exposure` |
+
 ## Conventions
+
+Name and code lookups check for a unique, case-sensitive match across result
+pages. Missing matches raise `NotFoundError` and duplicates raise `ValueError`.
+
 
 - Base URL: `https://console.cloud.mtn.ng` by default (configurable via `MTN_CLOUD_URL`).
 - API prefix: the SDK automatically appends `/api`.
@@ -65,7 +89,7 @@ Most resource managers implement a `list(...)` variant with these common query c
 
 ## Shared Inherited Helpers
 
-Every resource manager (`instances`, `networks`, `plans`, etc.) inherits:
+Managers derived from `BaseResource`, including instances, networks and plans, share the following helpers.
 
 ### `resource.exists(resource_id: int) -> bool`
 
@@ -92,10 +116,11 @@ Every resource manager (`instances`, `networks`, `plans`, etc.) inherits:
     - `ValueError` for invalid pagination arguments
     - common API exceptions from internal `list(...)` calls
 
-### `resource.iter_all(page_size=100, start_offset=0, sort=None, direction=None, phrase=None, **filters) -> Iterator[Model]`
+### `resource.iter_all(page_size=100, start_offset=0, sort=None, direction=None, phrase=None, *, name_regex=None, **filters) -> Iterator[Model]`
 
 - Behavior:
     - Flattens items from `paginate(...)`
+    - `name_regex` applies a Python regular expression to each name locally, across all pages
 - Parameters:
     - Same as `paginate(...)`
 - Yields:

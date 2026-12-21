@@ -2,7 +2,6 @@
 
 from typing import Any
 
-from mtn_cloud.exceptions import NotFoundError
 from mtn_cloud.models.group import Group
 from mtn_cloud.resources.base import BaseResource
 
@@ -95,10 +94,4 @@ class GroupsResource(BaseResource[Group]):
         Raises:
             NotFoundError: If group not found
         """
-        groups = self.list(name=name, max_results=1)
-        if not groups:
-            raise NotFoundError(
-                resource_type="Group",
-                message=f"Group with name '{name}' not found",
-            )
-        return groups[0]
+        return self._get_exact(name)

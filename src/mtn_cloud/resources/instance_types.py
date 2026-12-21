@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any, List
 
-from mtn_cloud.exceptions import NotFoundError
 from mtn_cloud.models.instance_type import InstanceType
 from mtn_cloud.resources.base import BaseResource
 
@@ -117,13 +116,7 @@ class InstanceTypesResource(BaseResource[InstanceType]):
             centos = cloud.instance_types.get_by_code("MTN-CS10")
             ubuntu = cloud.instance_types.get_by_code("MTN-U24.04LTS")
         """
-        instance_types = self.list(code=code, max_results=1)
-        if not instance_types:
-            raise NotFoundError(
-                resource_type="InstanceType",
-                message=f"Instance type with code '{code}' not found",
-            )
-        return instance_types[0]
+        return self._get_exact(code, field="code")
 
     def get_by_name(self, name: str) -> InstanceType:
         """
@@ -138,13 +131,7 @@ class InstanceTypesResource(BaseResource[InstanceType]):
         Raises:
             NotFoundError: If instance type not found
         """
-        instance_types = self.list(name=name, max_results=1)
-        if not instance_types:
-            raise NotFoundError(
-                resource_type="InstanceType",
-                message=f"Instance type with name '{name}' not found",
-            )
-        return instance_types[0]
+        return self._get_exact(name)
 
     def list_os(self) -> List[InstanceType]:
         """

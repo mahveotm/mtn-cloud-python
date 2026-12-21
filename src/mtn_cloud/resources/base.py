@@ -2,15 +2,52 @@
 
 from __future__ import annotations
 
+import math
+import re
+import time
 from builtins import list as builtin_list
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any, Generic, TypeVar
 
-from mtn_cloud.exceptions import MTNCloudError
+from mtn_cloud.exceptions import MTNCloudError, NotFoundError, RateLimitError, TimeoutError
 from mtn_cloud.http import HTTPClient
 from mtn_cloud.models.base import Resource
 
 T = TypeVar("T", bound=Resource)
+
+
+R = TypeVar("R")
+
+
+def wait_for(
+    read: Callable[[], R],
+    ready: Callable[[R], bool],
+    *,
+    description: str,
+    timeout: float = 300,
+    interval: float = 5,
+) -> R:
+    """Poll a read after submitting a change once. Respect MTN throttling hints."""
+    if not all(math.isfinite(v) and v > 0 for v in (timeout, interval)):
+        raise ValueError("timeout and interval must be positive finite numbers")
+    deadline = time.monotonic() + timeout
+    while True:
+        delay = interval
+        try:
+            current = read()
+            if ready(current):
+                return current
+        except RateLimitError as exc:
+            delay = max(interval, exc.retry_after if exc.retry_after is not None else 60)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        time.sleep(min(delay, remaining))
+        if time.monotonic() >= deadline:
+            break
+    raise TimeoutError(
+        f"Timed out waiting for {description}. Check status before retrying.", timeout=timeout
+    )
 
 
 class _ResourcePage(builtin_list[T]):
@@ -34,6 +71,9 @@ class BaseResource(Generic[T]):
     - `_item_key`: Key in API response containing a single item
     """
 
+    _lookup_name_field = "name"
+    _sensitive = False
+    _accept_single_item_list = False
     _path: str = ""
     _model: type[T]
     _name: str = "resource"
@@ -48,6 +88,7 @@ class BaseResource(Generic[T]):
             http: HTTP client for making API requests
         """
         self._http = http
+        self._request_options: dict[str, Any] = {"sensitive": True} if self._sensitive else {}
 
     def _parse_item(self, data: dict[str, Any]) -> T:
         """
@@ -75,11 +116,44 @@ class BaseResource(Generic[T]):
             List of parsed model instances
         """
         items = data.get(self._list_key)
+        # Some collection responses use the detail envelope for one result.
+        if self._accept_single_item_list and self._list_key not in data:
+            item = data.get(self._item_key)
+            if isinstance(item, dict) and item:
+                items = [item]
         if not isinstance(items, list):
             raise MTNCloudError(
                 f"Invalid {self._name} response: expected a '{self._list_key}' list."
             )
         return [self._model.model_validate(item) for item in items]
+
+    def _get_exact(
+        self,
+        value: str,
+        *,
+        field: str = "name",
+        query_field: str | None = None,
+        scope: Callable[[T], bool] | None = None,
+        **filters: Any,
+    ) -> T:
+        """Server filters can return partial matches. Verify uniqueness across pages."""
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{self._name} {field} must not be empty.")
+        match = None
+        filters[query_field or field] = value
+        for item in self.iter_all(**filters):
+            if getattr(item, field) != value or (scope is not None and not scope(item)):
+                continue
+            if match is not None:
+                raise ValueError(f"{self._name} {field} {value!r} is ambiguous; use an ID.")
+            match = item
+        if match is None:
+            raise NotFoundError(
+                resource_type=self._model.__name__,
+                resource_id=value,
+                message=f"{self._name} with {field} {value!r} not found.",
+            )
+        return match
 
     def _build_list_params(
         self,
@@ -138,7 +212,7 @@ class BaseResource(Generic[T]):
             phrase=phrase,
             **filters,
         )
-        response = self._http.get(self._path, params=params)
+        response = self._http.get(self._path, params=params, **self._request_options)
         meta = response.get("meta")
         total = meta.get("total") if isinstance(meta, dict) else None
         if type(total) is not int or total < 0:
@@ -183,6 +257,7 @@ class BaseResource(Generic[T]):
 
         offset = start_offset
         seen_ids: set[int] = set()
+        total = None
         while True:
             page = self.list(
                 max_results=page_size,
@@ -192,7 +267,13 @@ class BaseResource(Generic[T]):
                 phrase=phrase,
                 **filters,
             )
+            if isinstance(page, _ResourcePage) and page.total is not None:
+                if total is not None and page.total != total:
+                    raise MTNCloudError(f"{self._name} inventory changed during pagination.")
+                total = page.total
             if not page:
+                if total is not None and offset < total:
+                    raise MTNCloudError(f"Incomplete {self._name} inventory at offset {offset}.")
                 break
 
             ids = [item.id for item in page]
@@ -201,7 +282,6 @@ class BaseResource(Generic[T]):
                     f"Duplicate {self._name} IDs returned during pagination at offset {offset}."
                 )
             seen_ids.update(ids)
-            total = page.total if isinstance(page, _ResourcePage) else None
             offset += len(page)
             yield page
 
@@ -218,6 +298,9 @@ class BaseResource(Generic[T]):
         sort: str | None = None,
         direction: str | None = None,
         phrase: str | None = None,
+        *,
+        name_regex: str | None = None,
+        exact_name: str | None = None,
         **filters: Any,
     ) -> Iterator[T]:
         """
@@ -231,11 +314,14 @@ class BaseResource(Generic[T]):
             sort: Field to sort by
             direction: Sort direction ('asc' or 'desc')
             phrase: Search phrase
+            exact_name: Exact local match on the resource name across every page
+            name_regex: Optional local regular expression applied across every page
             **filters: Additional filters (resource-specific)
 
         Yields:
             Individual resource model instances
         """
+        pattern = re.compile(name_regex) if name_regex is not None else None
         for page in self.paginate(
             page_size=page_size,
             start_offset=start_offset,
@@ -244,7 +330,12 @@ class BaseResource(Generic[T]):
             phrase=phrase,
             **filters,
         ):
-            yield from page
+            for item in page:
+                name = getattr(item, self._lookup_name_field, None)
+                if exact_name is not None and name != exact_name:
+                    continue
+                if pattern is None or pattern.search(name or ""):
+                    yield item
 
     def get(self, resource_id: int) -> T:
         """
@@ -257,7 +348,7 @@ class BaseResource(Generic[T]):
             Resource instance
         """
         path = f"{self._path}/{resource_id}"
-        response = self._http.get(path)
+        response = self._http.get(path, **self._request_options)
         return self._parse_item(response)
 
     def _create(self, payload: dict[str, Any]) -> T:
@@ -270,7 +361,7 @@ class BaseResource(Generic[T]):
         Returns:
             Created resource
         """
-        response = self._http.post(self._path, json=payload)
+        response = self._http.post(self._path, json=payload, **self._request_options)
         return self._parse_item(response)
 
     def _update(self, resource_id: int, payload: dict[str, Any]) -> T:
@@ -285,7 +376,7 @@ class BaseResource(Generic[T]):
             Updated resource
         """
         path = f"{self._path}/{resource_id}"
-        response = self._http.put(path, json=payload)
+        response = self._http.put(path, json=payload, **self._request_options)
         return self._parse_item(response)
 
     def _delete(
@@ -304,7 +395,7 @@ class BaseResource(Generic[T]):
             True if deleted successfully
         """
         path = f"{self._path}/{resource_id}"
-        self._http.delete(path, params=params)
+        self._http.delete(path, params=params, **self._request_options)
         return True
 
     def exists(self, resource_id: int) -> bool:
@@ -317,8 +408,6 @@ class BaseResource(Generic[T]):
         Returns:
             True if resource exists
         """
-        from mtn_cloud.exceptions import NotFoundError
-
         try:
             self.get(resource_id)
             return True

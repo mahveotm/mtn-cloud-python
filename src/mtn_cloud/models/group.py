@@ -37,6 +37,7 @@ class Group(Resource):
     server_count: int | None = Field(default=None, alias="serverCount")
     instance_count: int | None = Field(default=None, alias="instanceCount")
 
+    cloud_ids_raw: list[int] = Field(default_factory=list, alias="cloudIds", exclude=True)
     zones: list[dict[str, Any]] = Field(default_factory=list, description="Associated clouds")
 
     config: dict[str, Any] | None = Field(default=None)
@@ -44,4 +45,4 @@ class Group(Resource):
     @property
     def cloud_ids(self) -> list[int]:
         """Get list of associated cloud IDs."""
-        return [z["id"] for z in self.zones if "id" in z]
+        return self.cloud_ids_raw or [int(z["id"]) for z in self.zones if "id" in z]

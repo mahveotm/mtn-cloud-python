@@ -59,19 +59,16 @@ cloud = MTNCloud(token="your-api-token")
 
 # 1. Group — gives you the group name AND its cloud/zone IDs
 group = cloud.groups.get_by_name("MTNNG_CLOUD_AZ_1")
-cloud_id = group.cloud_ids[0]
+pool = cloud.projects.get_by_name("my-project", group=group.id)
+cloud_id = pool.cloud_id
 print("group:", group.id, group.name, "cloud_ids:", group.cloud_ids)
 
 # 2. Instance type — each carries its own default_layout_id
 itype = cloud.instance_types.get_by_code("MTN-CS10")
 print("type:", itype.code, "layout:", itype.default_layout_id)
 
-# 3. Resource pool — where the instance is hosted (the resource_pool_id)
-for pool in cloud.instances.list_resource_pools(group="MTNNG_CLOUD_AZ_1"):
-    print("pool:", pool.code, pool.name)
-
-# Select the project whose plans you need.
-pool = cloud.instances.get_resource_pool("my-project", group=group.name)
+# 3. Inspect the selected project
+print(pool.code, pool.name)
 
 # 4. Service plans — available CPU/memory/storage tiers for this zone + layout
 for plan in cloud.instances.list_service_plans(
@@ -87,6 +84,10 @@ The `default_layout_id` on each instance type is the correct `layout` value to u
 
 ### Resource Pools (the `resource_pool_id`)
 
+Use [project discovery](api-reference/projects.md) to select a group and cloud.
+For multi-cloud groups, pass `cloud_id` to discovery and `provision()`.
+Guided provisioning checks numeric pool and plan IDs against that scope.
+
 A resource pool is **where your instance is hosted** — you cannot create an instance without one. List them by group name (the cloud/zone is resolved for you):
 
 ```python
@@ -96,7 +97,7 @@ for pool in cloud.instances.list_resource_pools(group="MTNNG_CLOUD_AZ_1"):
 
 # Or fetch a single pool by name (or by its code)
 pool = cloud.instances.get_resource_pool(
-    "my-project-Marv-Osuolale",
+    "my-project",
     group="MTNNG_CLOUD_AZ_1",
 )
 print(pool.code)   # e.g. "pool-214" — pass this as resource_pool_id

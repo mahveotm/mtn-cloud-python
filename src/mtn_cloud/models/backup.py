@@ -5,12 +5,12 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
-from mtn_cloud.models.base import BaseModel, Resource
+from mtn_cloud.models.base import Resource
 
 
-class BackupResult(BaseModel):
+class BackupResult(Resource):
     """A single backup execution result."""
 
     id: int
@@ -60,6 +60,14 @@ class Backup(Resource):
     storage_provider: dict[str, Any] | None = Field(default=None, alias="storageProvider")
     site: dict[str, Any] | None = None
 
+    @field_validator("backup_type", mode="before")
+    @classmethod
+    def _backup_type_code(cls, value: Any) -> Any:
+        """Both the short code and a full type reference appear in inventory."""
+        if isinstance(value, dict):
+            return value.get("code") or value.get("name")
+        return value
+
     @property
     def instance_id(self) -> int | None:
         if self.instance:
@@ -73,7 +81,7 @@ class Backup(Resource):
         return None
 
 
-class BackupJob(BaseModel):
+class BackupJob(Resource):
     """A backup job definition (schedule/group of backups)."""
 
     id: int
@@ -85,9 +93,27 @@ class BackupJob(BaseModel):
     last_status: str | None = Field(default=None, alias="lastStatus")
     last_run: datetime | None = Field(default=None, alias="lastRun")
     next_fire: datetime | None = Field(default=None, alias="nextFire")
+    schedule: dict[str, Any] | None = None
+    backups: list[dict[str, Any]] | None = None
 
     def __str__(self) -> str:
         return f"BackupJob(id={self.id}, name={self.name!r})"
 
     def __repr__(self) -> str:
         return str(self)
+
+    @property
+    def backup_ids(self) -> list[int] | None:
+        """None means the API did not supply the assignments."""
+        return None if self.backups is None else [row["id"] for row in self.backups]
+
+
+class BackupRestore(Resource):
+    status: str | None = None
+    instance: dict[str, Any] | None = None
+    backup: dict[str, Any] | None = None
+
+
+class BackupType(Resource):
+    code: str | None = None
+    enabled: bool | None = None

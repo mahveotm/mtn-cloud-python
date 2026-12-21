@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from mtn_cloud.config import MTNCloudConfig
 from mtn_cloud.models.network import Network, NetworkCreate, NetworkUpdate
 from mtn_cloud.resources.networks import NetworksResource
 
@@ -13,6 +14,7 @@ from .conftest import SAMPLE_NETWORK, nested_value
 SAMPLE_SUBNET = {
     "id": 26,
     "name": "test-subnet",
+    "status": {"enumType": "com.morpheus.NetworkSubnet$Status", "name": "AVAILABLE"},
     "cidr": "192.168.1.0/24",
     "gateway": "192.168.1.1",
     "dhcpServer": True,
@@ -283,6 +285,24 @@ class TestNetworksResource:
         resource.update(298, description="updated")
 
         assert nested_value(_call_data(mock_http.put.call_args), path) == expected
+        assert "labels" not in mock_http.put.call_args.kwargs["json"]["network"]
+
+    def test_replace_labels_preserves_peering(
+        self, resource: NetworksResource, mock_http: MagicMock
+    ) -> None:
+        mock_http.config = MTNCloudConfig(default_labels=["dev"])
+        mock_http.get.return_value = {
+            "network": {**SAMPLE_NETWORK, "labels": ["old", "pcx-group:mesh"]}
+        }
+        mock_http.put.return_value = {"network": SAMPLE_NETWORK}
+
+        resource.update(298, labels=["dev", "app"])
+
+        assert mock_http.put.call_args.kwargs["json"]["network"]["labels"] == [
+            "dev",
+            "app",
+            "pcx-group:mesh",
+        ]
 
     def test_delete_network(self, resource: NetworksResource, mock_http: MagicMock) -> None:
         """Delete a network by ID."""
@@ -305,7 +325,9 @@ class TestNetworksResource:
         """Parse subnet network relationship."""
         mock_http.get.return_value = {"subnets": [SAMPLE_SUBNET]}
 
-        assert resource.list_subnets(298)[0].network_id == 298
+        subnet = resource.list_subnets(298)[0]
+        assert subnet.network_id == 298
+        assert subnet.status == "AVAILABLE"
 
     def test_list_subnet_path(self, resource: NetworksResource, mock_http: MagicMock) -> None:
         """Call the expected subnet list endpoint."""

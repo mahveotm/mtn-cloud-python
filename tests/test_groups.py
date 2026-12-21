@@ -52,8 +52,10 @@ class TestGroupsResource:
     def test_get_by_name_returns_match(
         self, resource: GroupsResource, mock_http: MagicMock
     ) -> None:
-        """Return the first group matching a name."""
-        mock_http.get.return_value = {"groups": [SAMPLE_GROUP]}
+        """Return only the exact group matching a name."""
+        mock_http.get.return_value = {
+            "groups": [{"id": 5, "name": "MTNNG_CLOUD_AZ_10"}, SAMPLE_GROUP]
+        }
 
         assert resource.get_by_name("MTNNG_CLOUD_AZ_1").id == 1
 

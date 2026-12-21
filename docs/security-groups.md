@@ -22,7 +22,7 @@ for sg in cloud.security_groups.list():
 # Get a specific group with its rules
 sg = cloud.security_groups.get(583)
 for rule in sg.rules:
-    print(f"  {rule.direction}  {rule.protocol}  port={rule.port_range}  policy={rule.policy}")
+    print(f"  {rule.direction}  {rule.protocol}  service={rule.destination_port_range}  policy={rule.policy}")
 
 # Find by name
 sg = cloud.security_groups.get_by_name("default")
@@ -38,7 +38,10 @@ sg = cloud.security_groups.create(
 print(sg.id, sg.name)
 ```
 
-## Add Rules
+## Add rules
+
+Use the [verified cloud workflow](api-reference/security-groups.md#scoped-provisioning-and-effective-cloud-rules)
+to confirm network enforcement. The native examples below create console records.
 
 Rules are always added after creating the group. The most common pattern is ingress rules for the ports your application uses.
 
@@ -49,7 +52,7 @@ cloud.security_groups.create_rule(
     name="allow-ssh",
     direction="ingress",
     protocol="tcp",
-    port_range="22",
+    destination_port_range="22",
 )
 
 # Allow HTTPS from anywhere
@@ -58,7 +61,7 @@ cloud.security_groups.create_rule(
     name="allow-https",
     direction="ingress",
     protocol="tcp",
-    port_range="443",
+    destination_port_range="443",
 )
 
 # Allow HTTP from anywhere
@@ -67,7 +70,7 @@ cloud.security_groups.create_rule(
     name="allow-http",
     direction="ingress",
     protocol="tcp",
-    port_range="80",
+    destination_port_range="80",
 )
 
 # Allow RDP (Windows VMs)
@@ -76,7 +79,7 @@ cloud.security_groups.create_rule(
     name="allow-rdp",
     direction="ingress",
     protocol="tcp",
-    port_range="3389",
+    destination_port_range="3389",
 )
 ```
 
@@ -90,7 +93,7 @@ cloud.security_groups.create_rule(
     name="allow-ssh-corp",
     direction="ingress",
     protocol="tcp",
-    port_range="22",
+    destination_port_range="22",
     source_type="cidr",
     source="200.200.113.0/24",   # your office/VPN range
 )
@@ -98,7 +101,9 @@ cloud.security_groups.create_rule(
 
 ### Port Ranges
 
-`port_range` accepts a single port (`"22"`) or a range (`"8000-9000"`).
+Use `destination_port_range` for a service port (`"22"`) or range (`"8000-9000"`).
+`port_range` restricts source ports. For TCP and UDP, specifying only a destination
+sets the source range to `"1-65535"`.
 
 ## Update a Group
 

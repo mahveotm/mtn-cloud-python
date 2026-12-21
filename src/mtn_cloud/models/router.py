@@ -20,6 +20,7 @@ class ExternalNetwork(BaseModel):
 class RouterInterface(BaseModel):
     """An internal network attached to a router."""
 
+    ip_address: str | None = Field(default=None, alias="ipAddress")
     cidr: str | None = None
     network: ResourceReference | None = None
 
@@ -37,6 +38,18 @@ class Router(Resource):
     external_id: str | None = Field(default=None, alias="externalId")
     interfaces: list[RouterInterface] = Field(default_factory=list)
 
+    @property
+    def internal_network_ids(self) -> list[int]:
+        """Deduplicate networks, excluding the external gateway."""
+        gateway = self.external_network.id if self.external_network else None
+        return list(
+            dict.fromkeys(
+                iface.network.id
+                for iface in self.interfaces
+                if iface.network and iface.network.id > 0 and iface.network.id != gateway
+            )
+        )
+
 
 class RouterCreate(BaseModel):
     """Typed inputs for creating an MTN neutronRouter."""
@@ -49,9 +62,9 @@ class RouterCreate(BaseModel):
     external_network_id: PositiveID | None = None
     enabled: bool = True
 
-    def to_api_payload(self, type_id: int) -> dict[str, Any]:
+    def to_api_payload(self, type_id: int, *, pool_code: str | None = None) -> dict[str, Any]:
         """Build the MTN REST request using the resolved neutronRouter type ID."""
-        pool_code = f"pool-{self.resource_pool_id}"
+        pool_code = pool_code or f"pool-{self.resource_pool_id}"
         router: dict[str, Any] = {
             "name": self.name,
             "site": {"id": self.group_id},

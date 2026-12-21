@@ -23,6 +23,7 @@ class VirtualImage(Resource):
             print(f"{img.name}: {img.image_type} ({img.status})")
     """
 
+    code: str | None = None
     image_type: str | None = Field(default=None, alias="imageType")
     image_path: str | None = Field(default=None, alias="imagePath")
     status: str | None = None

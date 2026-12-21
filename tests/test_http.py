@@ -6,6 +6,7 @@ import json
 import logging
 from datetime import datetime, timezone
 from email.utils import format_datetime
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -107,6 +108,33 @@ class TestUserAgent:
 
 
 class TestSecretHandling:
+    def test_file_renewal_rechecks_identity_and_never_replays_writes(self, tmp_path: Path) -> None:
+        path = tmp_path / "token"
+        path.write_text("first\n")
+        client = HTTPClient(MTNCloudConfig(token_file=path, expected_tenant_id=4))
+        session = MagicMock()
+        client._session = session
+        identity = {"user": {"id": 7, "account": {"id": 4}}}
+        session.request.side_effect = [
+            response(200, identity),
+            response(401),
+            response(200, identity),
+            response(200, {"ok": True}),
+            response(401),
+            response(200, {"user": {"id": 8, "account": {"id": 4}}}),
+        ]
+        client.authenticate()
+        path.write_text("second")
+        assert client.get("/groups") == {"ok": True}
+        assert session.request.call_args.kwargs["headers"]["Authorization"] == "Bearer second"
+        path.write_text("third")
+        with pytest.raises(AuthenticationError):
+            client.post("/groups", json={})
+        assert session.request.call_count == 5
+        with pytest.raises(ForbiddenError, match="principal"):
+            client.get("/groups")
+        assert session.request.call_args.kwargs["url"].endswith("/whoami")
+
     """Keep credentials out of logs and raised exception payloads."""
 
     def test_debug_logs_recursively_redact_requests_and_responses(
@@ -375,3 +403,14 @@ def test_transport_errors_do_not_leak_secrets_in_tracebacks() -> None:
     rendered = "".join(traceback.format_exception(captured.type, captured.value, captured.tb))
     assert "configured-token" not in rendered
     assert REDACTED in str(captured.value)
+
+
+def test_guarded_write_rejects_an_unexpected_tenant_before_submission() -> None:
+    client = HTTPClient(MTNCloudConfig(token="fixture", expected_tenant_id=7))
+    session = MagicMock()
+    client._session = session
+    session.request.return_value = response(200, {"user": {"id": 4, "account": {"id": 8}}})
+    with pytest.raises(ForbiddenError):
+        client.delete("/instances/5")
+    session.request.assert_called_once()
+    assert session.request.call_args.kwargs["url"].endswith("/whoami")

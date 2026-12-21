@@ -31,8 +31,10 @@ class BaseModel(PydanticBaseModel):
     @field_validator("labels", mode="before", check_fields=False)
     @classmethod
     def _coerce_null_labels(cls, value: Any) -> Any:
-        """Treat a null ``labels`` field from the API as an empty list."""
-        return [] if value is None else value
+        """Normalize null inventory labels while preserving omitted partial updates."""
+        if value is None and cls.model_fields["labels"].default is not None:
+            return []
+        return value
 
 
 class Resource(BaseModel):

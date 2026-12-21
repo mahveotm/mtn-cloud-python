@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any, List
 
-from mtn_cloud.exceptions import NotFoundError
 from mtn_cloud.models.cloud import Cloud
 from mtn_cloud.resources.base import BaseResource
 
@@ -131,13 +130,7 @@ class CloudsResource(BaseResource[Cloud]):
         Raises:
             NotFoundError: If cloud not found
         """
-        clouds = self.list(name=name, max_results=1)
-        if not clouds:
-            raise NotFoundError(
-                resource_type="Cloud",
-                message=f"Cloud with name '{name}' not found",
-            )
-        return clouds[0]
+        return self._get_exact(name)
 
     def list_by_group(self, group_id: int) -> List[Cloud]:
         """

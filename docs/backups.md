@@ -4,7 +4,7 @@ Use this guide to list, inspect, and trigger backup jobs via the SDK.
 
 ## How Backups Work on MTN Cloud
 
-Backups are configured and scheduled through the MTN Cloud Console under **Backups**. The SDK gives you read and execution access — you can list configured backups, inspect their last run status, retrieve execution results, and trigger an immediate run. Creating new backup configurations is done in the console.
+Use the SDK to [create and manage scheduled jobs](api-reference/backups.md#schedule-and-inspect-backup-jobs), inspect assignments and trigger runs. Create backup sources and assign them to jobs in the MTN console. Check [recovery readiness](api-reference/recovery.md) separately before relying on a backup.
 
 Two distinct objects exist in the API:
 - **Backup** — a configuration attached to a specific instance or server.
@@ -75,6 +75,6 @@ cloud.backups.delete(backup_id=42)
 
 ## Notes
 
-- Backup **configuration** (creating new backup jobs, attaching them to instances) is done in the MTN Cloud Console under **Backups → Jobs**.
+- Confirm the job has assigned backup sources under **Backups → Jobs**.
 - Backup **results** and **executions** are accessible via the SDK.
 - `b.instance_id` and `b.server_id` are convenience properties that extract IDs from the nested `instance`/`server` dict.

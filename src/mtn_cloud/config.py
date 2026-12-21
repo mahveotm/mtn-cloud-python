@@ -1,9 +1,13 @@
 """Configuration models and defaults for MTN Cloud SDK."""
 
-from pydantic import Field, SecretStr, field_validator
+from pathlib import Path
+
+from pydantic import Field, PositiveInt, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from mtn_cloud._version import __version__
+from mtn_cloud.models.recovery import RecoveryPolicy
+from mtn_cloud.placement import PlacementPolicy, https_origin
 
 DEFAULT_USER_AGENT = f"mtn-cloud-python/{__version__}"
 
@@ -29,6 +33,7 @@ class MTNCloudConfig(BaseSettings):
 
     Environment Variables:
         MTN_CLOUD_TOKEN: API access token
+        MTN_CLOUD_TOKEN_FILE: Path to a rotating bearer token
         MTN_CLOUD_URL: API base URL
         MTN_CLOUD_TIMEOUT: Request timeout in seconds
         MTN_CLOUD_MAX_RETRIES: Maximum retry attempts
@@ -44,6 +49,7 @@ class MTNCloudConfig(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     token: SecretStr | None = Field(
@@ -107,6 +113,74 @@ class MTNCloudConfig(BaseSettings):
         description="Enable debug logging",
     )
 
+    token_file: Path | None = None
+    group: str | PositiveInt | None = None
+    cloud_id: PositiveInt | None = None
+    resource_pool: str | PositiveInt | None = None
+    project: str | PositiveInt | None = None
+    availability_zone: str | None = None
+    default_labels: tuple[str, ...] = ()
+    default_tags: dict[str, str] = Field(default_factory=dict)
+    placement_policy_file: Path | None = None
+    placement_policy_sha256: str | None = None
+    recovery_protection: tuple[RecoveryPolicy, ...] = ()
+    expected_tenant_id: PositiveInt | None = None
+    allowed_principal_ids: tuple[PositiveInt, ...] | None = None
+    placement_policy: PlacementPolicy | None = None
+    require_verified_catalog_price: bool = False
+
+    @model_validator(mode="after")
+    def _validate_access(self) -> "MTNCloudConfig":
+        if self.token_file is not None and any(
+            value is not None for value in (self.token, self.username, self.password)
+        ):
+            raise ValueError("token_file cannot be combined with other credentials")
+        if self.project is not None and self.resource_pool is not None:
+            raise ValueError("Specify only one of project and resource_pool")
+        if (self.placement_policy_file is None) != (self.placement_policy_sha256 is None):
+            raise ValueError(
+                "placement_policy_file and placement_policy_sha256 must be supplied together"
+            )
+        if self.placement_policy_file is not None and self.placement_policy_sha256 is not None:
+            if self.placement_policy is not None:
+                raise ValueError("Specify a placement policy object or its file and digest")
+            self.placement_policy = PlacementPolicy.load(
+                self.placement_policy_file, sha256=self.placement_policy_sha256
+            )
+        targets = [policy.instance_id for policy in self.recovery_protection]
+        if len(set(targets)) != len(targets):
+            raise ValueError("Configure only one recovery policy per instance")
+        ids = self.allowed_principal_ids
+        if ids is not None and (not ids or len(set(ids)) != len(ids)):
+            raise ValueError("allowed_principal_ids must contain distinct positive user IDs")
+        if self.placement_policy:
+            self.placement_policy.check(self.url)
+            if self.expected_tenant_id not in (None, self.placement_policy.tenant_id):
+                raise ValueError("Placement policy conflicts with expected tenant")
+            self.expected_tenant_id = self.placement_policy.tenant_id
+        if self.expected_tenant_id or ids:
+            https_origin(self.url)
+            if not self.verify_ssl:
+                raise ValueError("Identity checks require verified HTTPS")
+        return self
+
+    @field_validator("group", "resource_pool", "project", "availability_zone")
+    @classmethod
+    def _nonempty_scope(cls, value: str | int | None) -> str | int | None:
+        if isinstance(value, str) and not value.strip():
+            raise ValueError("Default scope cannot be blank")
+        return value
+
+    def effective_labels(self, labels: list[str] | None = None) -> list[str]:
+        """Union client and resource labels, preserving their first occurrence."""
+        return list(
+            dict.fromkeys(label for label in (*self.default_labels, *(labels or ())) if label)
+        )
+
+    def effective_tags(self, tags: dict[str, str] | None = None) -> dict[str, str]:
+        """Merge tags without mutating the caller or the client configuration."""
+        return {**self.default_tags, **(tags or {})}
+
     @field_validator("url")
     @classmethod
     def validate_url(cls, v: str) -> str:
@@ -134,7 +208,7 @@ class MTNCloudConfig(BaseSettings):
     @property
     def has_credentials(self) -> bool:
         """Check if any authentication credentials are configured."""
-        return bool(self.token or (self.username and self.password))
+        return bool(self.token_file or self.token or (self.username and self.password))
 
     def get_token_value(self) -> str | None:
         """Return the token for the HTTP transport without exposing it in reprs."""
@@ -146,6 +220,8 @@ class MTNCloudConfig(BaseSettings):
 
     def get_auth_method(self) -> str:
         """Determine the authentication method to use."""
+        if self.token_file is not None:
+            return "token_file"
         if self.token:
             return "token"
         elif self.username and self.password:

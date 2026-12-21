@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any, List
 
-from mtn_cloud.models.backup import Backup, BackupJob, BackupResult
+from mtn_cloud.exceptions import MTNCloudError, NotFoundError, ResourceConflictError
+from mtn_cloud.models.backup import Backup, BackupJob, BackupRestore, BackupResult, BackupType
+from mtn_cloud.resources._managed import positive_id
 from mtn_cloud.resources.base import BaseResource
 
 
@@ -158,7 +160,10 @@ class BackupsResource(BaseResource[Backup]):
             Backup job
         """
         response = self._http.get(f"/backups/jobs/{job_id}")
-        return BackupJob.model_validate(response.get("job", response))
+        job = BackupJob.model_validate(response.get("job", response))
+        if job.id != job_id:
+            raise MTNCloudError("Unexpected backup job ID")
+        return job
 
     def execute_job(self, job_id: int) -> dict[str, Any]:
         """
@@ -171,3 +176,107 @@ class BackupsResource(BaseResource[Backup]):
             Execution status response
         """
         return self._http.post(f"/backups/jobs/{job_id}/execute")
+
+    def _save_job(
+        self,
+        job_id: int | None,
+        name: str,
+        code: str,
+        retention_count: int,
+        schedule_id: int | None,
+    ) -> BackupJob:
+        if (
+            not name.strip()
+            or not code.strip()
+            or retention_count < 1
+            or schedule_id is not None
+            and schedule_id < 1
+        ):
+            raise ValueError(
+                "Specify name, code, retention count and an optional positive schedule ID"
+            )
+        body = {
+            "job": {
+                "name": name,
+                "code": code,
+                "retentionCount": retention_count,
+                "scheduleId": schedule_id,
+            }
+        }
+        if job_id is None:
+            row = self._http.post("/backups/jobs", json=body).get("job", {})
+            if row.get("code") != code or not row.get("id"):
+                raise MTNCloudError("Creation unconfirmed. Check jobs by code before retrying.")
+            job_id = positive_id(row["id"])
+        else:
+            if self.get_job(positive_id(job_id)).code != code:
+                raise ResourceConflictError("Unexpected job code")
+            self._http.put(f"/backups/jobs/{job_id}", json=body)
+        got = self.get_job(job_id)
+        if (got.name, got.code, got.retention_count, (got.schedule or {}).get("id")) != (
+            name,
+            code,
+            retention_count,
+            schedule_id,
+        ):
+            raise MTNCloudError(f"Check settings for backup job {job_id} before retrying")
+        return got
+
+    def create_job(
+        self, name: str, *, code: str, retention_count: int, schedule_id: int | None = None
+    ) -> BackupJob:
+        """Create a job. MTN manages backup source assignment separately."""
+        return self._save_job(None, name, code, retention_count, schedule_id)
+
+    def update_job(
+        self, job_id: int, *, name: str, code: str, retention_count: int, schedule_id: int | None
+    ) -> BackupJob:
+        """Replace job settings. Pass None to remove a schedule."""
+        return self._save_job(job_id, name, code, retention_count, schedule_id)
+
+    def delete_job(self, job_id: int, *, code: str) -> bool:
+        job = self.get_job(positive_id(job_id))
+        if job.code != code or job.backups != []:
+            raise ResourceConflictError(
+                "Verify job code and remove assigned backups before deletion"
+            )
+        self._http.delete(f"/backups/jobs/{job_id}")
+        try:
+            self.get_job(job_id)
+        except NotFoundError:
+            return True
+        raise MTNCloudError("Job deletion not confirmed")
+
+    def all_jobs(self, *, exact_name: str | None = None) -> List[BackupJob]:
+        """Read backup schedules across all pages, optionally by literal name."""
+        return list(_Jobs(self._http).iter_all(exact_name=exact_name))
+
+    def list_types(self, *, exact_name: str | None = None) -> List[BackupType]:
+        return list(_BackupTypes(self._http).iter_all(exact_name=exact_name))
+
+    def list_restores(self, *, exact_name: str | None = None) -> List[BackupRestore]:
+        return list(_Restores(self._http).iter_all(exact_name=exact_name))
+
+    def all_results(self, *, exact_name: str | None = None) -> List[BackupResult]:
+        """Read results across all visible backups."""
+        return list(_Results(self._http).iter_all(exact_name=exact_name))
+
+
+class _Jobs(BaseResource[BackupJob]):
+    _model = BackupJob
+    _path, _list_key = "/backups/jobs", "jobs"
+
+
+class _Restores(BaseResource[BackupRestore]):
+    _model = BackupRestore
+    _path, _list_key = "/backups/restores", "restores"
+
+
+class _BackupTypes(BaseResource[BackupType]):
+    _model = BackupType
+    _path, _list_key = "/backups/types", "backupTypes"
+
+
+class _Results(BaseResource[BackupResult]):
+    _model = BackupResult
+    _path, _list_key = "/backups/results", "results"

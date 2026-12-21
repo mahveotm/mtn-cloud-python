@@ -177,13 +177,14 @@ class TestSecurityGroupsResource:
         mock_http: MagicMock,
     ) -> None:
         """Send expected security group update request."""
+        mock_http.get.return_value = {"securityGroup": SAMPLE_SECURITY_GROUP}
         mock_http.put.return_value = {"securityGroup": SAMPLE_SECURITY_GROUP}
 
         resource.update(12, name="web-renamed")
 
         mock_http.put.assert_called_with(
             "/security-groups/12",
-            json={"securityGroup": {"name": "web-renamed"}},
+            json={"securityGroup": {"name": "web-renamed", "active": True}},
         )
 
     def test_delete_security_group(
@@ -224,7 +225,8 @@ class TestSecurityGroupsResource:
         """Send expected security group rule update request."""
         mock_http.put.return_value = {"rule": SAMPLE_RULE}
 
-        resource.update_rule(12, 90, name="allow-http", port_range="80")
+        with pytest.warns(DeprecationWarning):
+            resource.update_rule(12, 90, name="allow-http", port_range="80")
 
         mock_http.put.assert_called_with(
             "/security-groups/12/rules/90",

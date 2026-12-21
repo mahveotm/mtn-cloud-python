@@ -1,62 +1,30 @@
-"""
-MTN Cloud SDK - Create Instance Example
-=======================================
+"""Preview an instance using read-only discovery. Set MTN_CLOUD_TOKEN first."""
 
-Discover the IDs an instance needs (all permission-safe), then provision.
-
-Run with:
-    export MTN_CLOUD_TOKEN="your-token"
-    python examples/create_instance.py
-"""
+import argparse
 
 from mtn_cloud import MTNCloud
 
 
 def main() -> None:
-    cloud = MTNCloud()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--group", required=True)
+    parser.add_argument("--cloud-id", type=int)
+    parser.add_argument("--project", required=True, help="Exact project name or pool code")
+    parser.add_argument("--plan", required=True)
+    parser.add_argument("--type", default="MTN-CS10")
+    args = parser.parse_args()
 
-    print("MTN Cloud - Create Instance Example")
-    print("=" * 50)
-
-    # 1. Discover provisioning inputs.
-    group = cloud.groups.get_by_name("MTNNG_CLOUD_AZ_1")
-    itype = cloud.instance_types.get_by_code("MTN-CS10")
-    pools = cloud.instances.list_resource_pools(group=group.name)
-    if not pools:
-        print("No resource pool available. Create a project first.")
-        return
-    plans = cloud.instances.list_service_plans(
-        zone_id=group.cloud_ids[0],
-        layout_id=itype.default_layout_id,
-        group_id=group.id,
-        resource_pool_id=pools[0].code,
-    )
-
-    print(f"group={group.id} cloud_id={group.cloud_ids[0]} layout={itype.default_layout_id}")
-    print("pools:", [(p.code, p.name) for p in pools[:3]])
-    print("plans:", [(p["id"], p["name"]) for p in plans[:3]])
-
-    if not pools or not plans:
-        print("\nNo resource pool or service plan available. Create a project first.")
-        return
-
-    # 2. Provision. Uncomment to actually create an instance.
-    # instance = cloud.instances.create(
-    #     name="sdk-demo-01",
-    #     cloud=group.name,
-    #     type=itype.code,
-    #     group=group.name,
-    #     layout=itype.default_layout_id,
-    #     plan=plans[0]["id"],
-    #     resource_pool_id=pools[0].code,
-    #     availability_zone="Lagos-AZ-1-fd1",
-    #     security_group="default",
-    #     labels=["demo", "sdk-example"],
-    # )
-    # instance = cloud.instances.wait_until_running(instance.id, timeout=600)
-    # print(f"ready: {instance.id} {instance.name} {instance.primary_ip}")
-
-    print("\nDone. Uncomment the create block to provision for real.")
+    with MTNCloud() as cloud:
+        preview = cloud.instances.provision(
+            name="sdk-demo-01",
+            type=args.type,
+            group=args.group,
+            cloud_id=args.cloud_id,
+            resource_pool=args.project,
+            plan=args.plan,
+            dry_run=True,
+        )
+        print(preview)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Optional
 
-from pydantic import Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 
 from mtn_cloud.models.base import BaseModel, Resource
 
@@ -34,7 +34,9 @@ class InstanceVolume(BaseModel):
     size: int = Field(..., description="Volume size in GB")
     size_id: int | None = Field(default=None, alias="sizeId")
     storage_type: int | None = Field(default=None, alias="storageType")
-    datastore_id: str | None = Field(default="auto", alias="datastoreId")
+    datastore_id: str | None = Field(
+        default="auto", alias="datastoreId", coerce_numbers_to_str=True
+    )
     root_volume: bool = Field(default=True, alias="rootVolume")
 
 
@@ -50,13 +52,26 @@ class InstanceNetwork(BaseModel):
         default=None, alias="ipMode", description="IP mode: 'static', 'dhcp', or 'pool'"
     )
 
+    primary_interface: bool | None = Field(default=None, alias="primaryInterface")
+
     # API responses embed the full network object instead of only the ID.
     network: dict[str, Any] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _network_reference(cls, data: Any) -> Any:
+        """Keep a network reference distinct from the numeric interface ID."""
+        if isinstance(data, dict) and isinstance(ref := data.get("id"), str):
+            if ref.startswith(("network-", "networkGroup-", "subnet-")):
+                return {"networkId": ref, **data, "id": None}
+        return data
 
     def to_api_payload(self) -> dict[str, Any]:
         """Convert to API request payload for network interface."""
         payload: dict[str, Any] = {}
 
+        if self.primary_interface is not None:
+            payload["primaryInterface"] = self.primary_interface
         if self.network_id:
             payload["network"] = {"id": self.network_id}
         elif self.network:
@@ -119,6 +134,21 @@ class InstancePlan(BaseModel):
     code: str | None = None
 
 
+class AgentObservation(BaseModel):
+    """Evidence of guest agent installation, independent of the VM power state."""
+
+    status: str
+    source: str | None = None
+    version: str | None = None
+    last_update: datetime | None = None
+
+
+class FloatingIP(Resource):
+    """A visible VM's external address, identified by instance ID."""
+
+    address: str
+
+
 class Instance(Resource):
     """
     MTN Cloud compute instance.
@@ -137,8 +167,13 @@ class Instance(Resource):
         instance.start()
     """
 
+    model_config = ConfigDict(hide_input_in_errors=True)
+
     description: str | None = Field(default=None, description="Instance description")
 
+    containers: list[int] | None = None
+    status_date: datetime | None = Field(default=None, alias="statusDate")
+    environment: str | None = None
     status: str = Field(default="unknown", description="Current instance status")
     status_message: str | None = Field(
         default=None,
@@ -194,6 +229,15 @@ class Instance(Resource):
         """Fill missing addresses from the first embedded VM's details."""
         if not isinstance(data, dict):
             return data
+        if not data.get("site") and data.get("group"):
+            data = {**data, "site": data["group"]}
+        type_ref = data.get("instanceType") or data.get("instance_type")
+        if isinstance(data.get("type"), str) and (
+            type_ref is None or isinstance(type_ref, dict) and not type_ref.get("code")
+        ):
+            data = {**data, "instanceType": {**(type_ref or {}), "code": data["type"]}}
+        if "instanceContext" in data:
+            data = {**data, "environment": data["instanceContext"]}
         details = data.get("containerDetails")
         if not isinstance(details, list) or not details or not isinstance(details[0], dict):
             return data
@@ -202,6 +246,15 @@ class Instance(Resource):
         server = server if isinstance(server, dict) else {}
         # Work on a copy: parsing must not change the caller's API response.
         data = dict(data)
+        cards = data.get("interfaces") or []
+        nested = server.get("interfaces") or []
+        if (
+            len(details) == 1
+            and nested
+            and len(nested) >= len(cards)
+            and (not cards or len(cards) > 1 and not any(c.get("primaryInterface") for c in cards))
+        ):
+            data["interfaces"] = nested
         if not (data.get("ipAddress") or data.get("ip_address")):
             data["ipAddress"] = container.get("internalIp") or server.get("internalIp")
         if not (data.get("externalIp") or data.get("external_ip")):
@@ -227,6 +280,39 @@ class Instance(Resource):
     def is_stopped(self) -> bool:
         """Check if instance is stopped."""
         return self.status.lower() in ("stopped", "off")
+
+    @property
+    def type_code(self) -> str | None:
+        return self.instance_type.code if self.instance_type else None
+
+    @property
+    def layout_id(self) -> int | None:
+        value = str((self.layout or {}).get("id"))
+        return int(value) if value.isdecimal() and int(value) > 0 else None
+
+    @property
+    def network_ids(self) -> list[int]:
+        """Known attached networks, primary first when reported by the console."""
+        ids = []
+        for card in sorted(self.interfaces, key=lambda item: not item.primary_interface):
+            value = str((card.network or {}).get("id") or card.network_id).removeprefix("network-")
+            if value.isdecimal() and int(value) > 0:
+                ids.append(int(value))
+        return ids
+
+    @property
+    def resource_pool_id(self) -> str | None:
+        """The provisioning code, including the pool- prefix for numeric project IDs."""
+        value = (self.config or {}).get("resourcePoolId")
+        if value is None or not str(value).strip():
+            return None
+        return f"pool-{value}" if str(value).isdecimal() else str(value)
+
+    @property
+    def project_id(self) -> int | None:
+        """Numeric project ID when the instance reports its resource pool."""
+        value = str((self.config or {}).get("resourcePoolId")).removeprefix("pool-")
+        return int(value) if value.isdecimal() and int(value) > 0 else None
 
     @property
     def cloud_id(self) -> int | None:

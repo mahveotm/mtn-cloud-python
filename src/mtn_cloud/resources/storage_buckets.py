@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from mtn_cloud.exceptions import NotFoundError
 from mtn_cloud.models.storage_bucket import (
     StorageBucket,
     StorageBucketCreate,
@@ -96,13 +95,7 @@ class StorageBucketsResource(BaseResource[StorageBucket]):
         Raises:
             NotFoundError: If storage bucket is not found
         """
-        buckets = self.list(name=name, max_results=1)
-        if not buckets:
-            raise NotFoundError(
-                resource_type="StorageBucket",
-                message=f"Storage bucket with name '{name}' not found",
-            )
-        return buckets[0]
+        return self._get_exact(name)
 
     def create(
         self,
@@ -141,6 +134,7 @@ class StorageBucketsResource(BaseResource[StorageBucket]):
             retention_provider: Backup target store for retention mode `backup`
             create_bucket: Create bucket if missing
         """
+        self._http.require_verified_https()
         config: dict[str, Any] = {
             "accessKey": access_key,
             "secretKey": secret_key,
@@ -161,7 +155,9 @@ class StorageBucketsResource(BaseResource[StorageBucket]):
             retention_provider=retention_provider,
             create_bucket=create_bucket,
         )
-        return self._create(create_model.to_api_payload())
+        return self._parse_item(
+            self._http.post(self._path, json=create_model.to_api_payload(), sensitive=True)
+        )
 
     def create_s3(
         self,
@@ -250,6 +246,8 @@ class StorageBucketsResource(BaseResource[StorageBucket]):
             retention_provider: Backup target store for retention mode `backup`
             create_bucket: Create bucket if missing
         """
+        if config is not None:
+            self._http.require_verified_https()
         update_model = StorageBucketUpdate(
             name=name,
             bucketName=bucket_name,
@@ -263,7 +261,13 @@ class StorageBucketsResource(BaseResource[StorageBucket]):
             retentionProvider=retention_provider,
             createBucket=create_bucket,
         )
-        return self._update(storage_bucket_id, update_model.to_api_payload())
+        return self._parse_item(
+            self._http.put(
+                f"{self._path}/{storage_bucket_id}",
+                json=update_model.to_api_payload(),
+                sensitive=True,
+            )
+        )
 
     def delete(self, storage_bucket_id: int, *, remove_resources: bool = False) -> bool:
         """

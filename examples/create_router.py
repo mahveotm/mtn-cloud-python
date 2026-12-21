@@ -22,22 +22,14 @@ def main() -> None:
     args = parser.parse_args()
 
     with MTNCloud() as cloud:  # Reads MTN_CLOUD_TOKEN
-        group = cloud.groups.get_by_name(args.group)
-        cloud_id = args.cloud_id
-        if cloud_id is None:
-            if len(group.cloud_ids) != 1:
-                raise ValueError("Select a cloud explicitly with --cloud-id.")
-            cloud_id = group.cloud_ids[0]
+        pool = cloud.projects.get(args.resource_pool, group=args.group, cloud_id=args.cloud_id)
+        cloud_id = pool.cloud_id
         public = cloud.routers.get_external_network(
-            args.external_network,
-            group=args.group,
-            resource_pool=args.resource_pool,
-            cloud_id=cloud_id,
+            args.external_network, group=pool.group_id, resource_pool=pool.id, cloud_id=cloud_id
         )
-        pool = cloud.instances.get_resource_pool(
-            args.resource_pool, group_id=group.id, cloud_id=cloud_id
+        internal = cloud.networks.get_by_name(
+            args.internal_network, cloud_id=cloud_id, project_id=pool.id
         )
-        internal = cloud.networks.get_by_name(args.internal_network, cloud_id=cloud_id)
         internal = cloud.networks.get(internal.id)
         if internal.zone_pool is None or internal.zone_pool.id != pool.id:
             raise ValueError("The internal network must belong to the selected resource pool.")
@@ -46,7 +38,7 @@ def main() -> None:
         try:
             router = cloud.routers.create(
                 name=args.name,
-                group_id=group.id,
+                group_id=pool.group_id,
                 cloud_id=cloud_id,
                 resource_pool_id=pool.id,
                 external_network_id=public.id,

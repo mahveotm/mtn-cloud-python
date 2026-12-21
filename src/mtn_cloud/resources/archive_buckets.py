@@ -99,13 +99,7 @@ class ArchiveBucketsResource(BaseResource[ArchiveBucket]):
         Args:
             name: Archive bucket name
         """
-        buckets = self.list(name=name, max_results=1)
-        if not buckets:
-            raise NotFoundError(
-                resource_type="ArchiveBucket",
-                message=f"Archive bucket with name '{name}' not found",
-            )
-        return buckets[0]
+        return self._get_exact(name)
 
     def create(
         self,

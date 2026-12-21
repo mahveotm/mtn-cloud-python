@@ -4,7 +4,20 @@ from typing import Any
 
 from pydantic import Field
 
-from mtn_cloud.models.base import Resource
+from mtn_cloud.models.base import BaseModel, Resource
+
+
+class FeatureGrant(BaseModel):
+    """An observed feature and its access level."""
+
+    code: str
+    access: str
+
+
+class UserAccess(BaseModel):
+    """Effective access from the user detail endpoint."""
+
+    features: list[FeatureGrant] | None = None
 
 
 class UserRole(Resource):
@@ -47,6 +60,9 @@ class User(Resource):
     role: UserRole | None = Field(default=None)
     roles: list[UserRole] = Field(default_factory=list)
 
+    receive_notifications: bool | None = Field(default=None, alias="receiveNotifications")
+    linux_key_pair_id: int | None = Field(default=None, alias="linuxKeyPairId")
+    access: UserAccess | None = None
     enabled: bool = Field(default=True)
     account_expired: bool = Field(default=False, alias="accountExpired")
     account_locked: bool = Field(default=False, alias="accountLocked")
@@ -57,6 +73,11 @@ class User(Resource):
 
     default_group: dict[str, Any] | None = Field(default=None, alias="defaultGroup")
     default_cloud: dict[str, Any] | None = Field(default=None, alias="defaultCloud")
+
+    @property
+    def role_ids(self) -> list[int]:
+        """IDs assigned to this user in the roles list."""
+        return [role.id for role in self.roles]
 
     @property
     def full_name(self) -> str:

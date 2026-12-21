@@ -20,8 +20,8 @@
 ### `get_by_name(name: str) -> VirtualImage`
 
 - Endpoint sequence:
-    - `GET /api/virtual-images?phrase=<name>&max=25`
-    - Linear scan of results for exact name match
+    - `GET /api/virtual-images?phrase=<name>` (paginated)
+    - Check for a unique exact name across all pages
 - Parameters:
     - `name`: exact image name
 - Returns: `VirtualImage`

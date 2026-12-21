@@ -10,17 +10,26 @@
 - Returns: `list[Network]`
 - Raises: common API exceptions
 
-### `get(network_id: int) -> Network`
+### `discover(*, group=None, resource_pool=None, cloud_id=None, name_regex=None) -> list[Network]`
+
+Read all pages using the client defaults for omitted selectors. A project name
+or code requires a group. Specify `cloud_id` if the group has several clouds.
+The result is sorted by name and ID. Use `iter_all()` for tenant-wide discovery.
+
+### `get(network_id: int, *, timeout=None) -> Network`
 
 - Endpoint: `GET /api/networks/{network_id}`
 - Returns: `Network`
 - Raises: common API exceptions
 
-### `get_by_name(name: str, cloud_id: int | None = None) -> Network`
+### `get_by_name(name: str, cloud_id: int | None = None, *, project_id: int | None = None, include_details=False) -> Network`
 
 - Endpoint sequence:
     - `GET /api/networks?name=<name>&max=100`, paging to check for duplicate exact names
-    - Adds `zoneId=<cloud_id>` when provided
+    - Uses `zoneId=<cloud_id>` for an explicit or configured cloud
+    - Checks `zonePool.id` when `project_id` is provided
+    - Use `include_details=True` to verify the selected name and scope against
+      the detail response and populate `network.subnet_ids` for routers.
 - Returns: `Network`
 - Raises:
     - common API exceptions
@@ -32,6 +41,25 @@
 - Endpoint: `GET /api/networks?zoneId=<cloud_id>`
 - Returns: `list[Network]`
 - Raises: common API exceptions
+
+### `provision(name, *, group=None, resource_pool=None, cloud_id=None, type=None, timeout=600, ...)`
+
+Resolve the group, cloud and project using explicit arguments or client defaults.
+Use a network type name or code from `list_types()`. An OpenStack network
+needs a project. With a CIDR, `openstackPrivate` creation waits for MTN to
+publish a subnet ID, even if the network is already active.
+
+```python
+network = cloud.networks.provision(
+    "app", group="engineering", resource_pool="dev",
+    type="openstackPrivate", cidr="10.8.0.0/24", dhcp_server=True,
+)
+print(network.id, network.subnet_ids)
+```
+
+The polling timeout is in seconds. If confirmation fails after allocation,
+inspect `error.response["network_id"]` before retrying. For a direct request
+with numeric IDs, use `create()` below.
 
 ### `create(name: str, *, cloud_id: int, group_id: int, type_id=None, resource_pool_id=None, display_name=None, labels=None, description=None, cidr=None, gateway=None, dns_primary=None, dns_secondary=None, vlan_id=None, switch_id=None, pool_id=None, allow_static_override=None, assign_public_ip=None, active=None, dhcp_server=None, network_domain_id=None, search_domains=None, network_proxy_id=None, appliance_url_proxy_bypass=None, no_proxy=None, visibility=None, tenant_ids=None, resource_permission_all=None, resource_permission_site_ids=None) -> Network`
 
@@ -54,7 +82,11 @@
 - Returns: `Network`
 - Raises: common API exceptions
 
-### `update(network_id: int, *, display_name=None, labels=None, description=None, cidr=None, gateway=None, dns_primary=None, dns_secondary=None, vlan_id=None, switch_id=None, pool_id=None, allow_static_override=None, assign_public_ip=None, active=None, dhcp_server=None, network_domain_id=None, search_domains=None, network_proxy_id=None, appliance_url_proxy_bypass=None, no_proxy=None, visibility=None, tenant_ids=None, resource_permission_all=None, resource_permission_site_ids=None) -> Network`
+Creation merges client `default_labels` with the supplied labels. Read
+`network.effective_labels` for the observed labels excluding the reserved
+`pcx-group:` membership markers.
+
+### `update(network_id: int, *, name=None, timeout=None, display_name=None, labels=None, description=None, cidr=None, gateway=None, dns_primary=None, dns_secondary=None, vlan_id=None, switch_id=None, pool_id=None, allow_static_override=None, assign_public_ip=None, active=None, dhcp_server=None, network_domain_id=None, search_domains=None, network_proxy_id=None, appliance_url_proxy_bypass=None, no_proxy=None, visibility=None, tenant_ids=None, resource_permission_all=None, resource_permission_site_ids=None) -> Network`
 
 - Endpoint: `PUT /api/networks/{network_id}`
 - Parameters:
@@ -63,13 +95,39 @@
 - Returns: `Network`
 - Raises: common API exceptions
 
-### `delete(network_id: int) -> bool`
+Omit `labels` to leave all labels unchanged. To replace application labels,
+pass a list. This preserves peering membership and merges configured defaults.
+An explicit `timeout` on `get()` or `update()` sets the HTTP timeout in seconds.
+
+### `delete(network_id: int, *, wait=False, timeout=600) -> bool`
+
+Use `wait=True` to confirm removal. If removal has started, the SDK waits for
+a detail read to return 404. Resume polling with `wait_until_deleted(network_id)`.
+Both methods accept a polling timeout in seconds.
+
 
 - Endpoint: `DELETE /api/networks/{network_id}`
 - Returns: `True`
 - Raises: common API exceptions
 
 ### `list_subnets(network_id: int) -> list[Subnet]`
+
+Read the specified network's subnets and reject unrelated rows.
+
+### `list_all_subnets(*, network_id=None, project_id=None, resource_pool=None, use_default_project=False, name=None) -> list[Subnet]`
+
+The default inventory spans the tenant. Choose one project filter if needed.
+Use `project_id` for a numeric ID, `resource_pool` for a name or code in the
+configured group and cloud, or `use_default_project=True` for the configured
+project.
+
+Omit the network ID to read all pages of `/api/subnets`. A project filter
+requires a parent network in that project. A name filter matches exactly.
+Use `get_subnet(id, network_id=...)` or `get_subnet_by_name(name, network_id=...)`
+to select one subnet. For newly provisioned networks use
+`wait_for_subnet(network_id, cidr=None, timeout=300, poll_interval=2)`.
+Choose a CIDR if the network has multiple subnets. Times are in seconds.
+See also [IP pools, domains and peering](network-services.md).
 
 - Endpoint: `GET /api/networks/{network_id}/subnets`
 - Returns: `list[Subnet]`

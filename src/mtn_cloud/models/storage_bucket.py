@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import ConfigDict, Field, field_validator
 
+from mtn_cloud._sensitive import without_secrets
 from mtn_cloud.models.base import BaseModel, Resource
 
 S3_PROVIDER_TYPE = "s3"
@@ -21,11 +22,13 @@ class StorageServerReference(BaseModel):
 class StorageBucket(Resource):
     """Storage bucket or file share."""
 
+    model_config = ConfigDict(hide_input_in_errors=True)
+
     active: bool | None = None
     account_id: int | None = Field(default=None, alias="accountId")
     provider_type: str | None = Field(default=None, alias="providerType")
     storage_server: StorageServerReference | None = Field(default=None, alias="storageServer")
-    config: dict[str, Any] | None = None
+    config: dict[str, Any] | None = Field(None, repr=False)
     bucket_name: str | None = Field(default=None, alias="bucketName")
     read_only: bool | None = Field(default=None, alias="readOnly")
     default_backup_target: bool | None = Field(default=None, alias="defaultBackupTarget")
@@ -37,6 +40,11 @@ class StorageBucket(Resource):
     retention_policy_type: str | None = Field(default=None, alias="retentionPolicyType")
     retention_policy_days: int | str | None = Field(default=None, alias="retentionPolicyDays")
     retention_provider: str | None = Field(default=None, alias="retentionProvider")
+
+    @field_validator("config", mode="before")
+    @classmethod
+    def _without_keys(cls, config: Any) -> Any:
+        return without_secrets(config)
 
     @property
     def is_s3(self) -> bool:
@@ -50,7 +58,7 @@ class StorageBucketCreate(BaseModel):
     name: str
     provider_type: Literal["s3"] = Field(default="s3", alias="providerType")
     bucket_name: str = Field(alias="bucketName")
-    config: dict[str, Any]
+    config: dict[str, Any] = Field(repr=False)
     storage_server: int | None = Field(default=None, alias="storageServer")
     default_backup_target: bool | None = Field(default=None, alias="defaultBackupTarget")
     copy_to_store: bool | None = Field(default=None, alias="copyToStore")
@@ -80,7 +88,7 @@ class StorageBucketUpdate(BaseModel):
 
     name: str | None = None
     bucket_name: str | None = Field(default=None, alias="bucketName")
-    config: dict[str, Any] | None = None
+    config: dict[str, Any] | None = Field(None, repr=False)
     default_backup_target: bool | None = Field(default=None, alias="defaultBackupTarget")
     copy_to_store: bool | None = Field(default=None, alias="copyToStore")
     default_deployment_target: bool | None = Field(default=None, alias="defaultDeploymentTarget")

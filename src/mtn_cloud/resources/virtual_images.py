@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from mtn_cloud.exceptions import NotFoundError
 from mtn_cloud.models.virtual_image import VirtualImage
 from mtn_cloud.resources.base import BaseResource
 
@@ -103,11 +102,7 @@ class VirtualImagesResource(BaseResource[VirtualImage]):
         Raises:
             NotFoundError: If not found
         """
-        images = self.list(phrase=name, max_results=25)
-        for img in images:
-            if img.name == name:
-                return img
-        raise NotFoundError(resource_type="VirtualImage", resource_id=name)
+        return self._get_exact(name, query_field="phrase")
 
     def delete(self, virtual_image_id: int) -> bool:
         """

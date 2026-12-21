@@ -15,6 +15,7 @@ from mtn_cloud.exceptions import (
     TimeoutError,
     ValidationError,
 )
+from mtn_cloud.placement import Placement, PlacementPolicy
 
 __author__ = "Marvellous Osuolale"
 __license__ = "MIT"
@@ -23,6 +24,8 @@ __all__ = [
     "MTNCloud",
     # Configuration
     "MTNCloudConfig",
+    "Placement",
+    "PlacementPolicy",
     # Exceptions
     "MTNCloudError",
     "AuthenticationError",

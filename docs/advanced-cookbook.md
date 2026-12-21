@@ -164,15 +164,15 @@ Pick explicit templates and plans instead of "first result" in production.
 group = cloud.groups.get_by_name("MTNNG_CLOUD_AZ_1")
 target_type = cloud.instance_types.get_by_code("MTN-U24.04LTS")
 
-pool = cloud.instances.get_resource_pool("my-project", group=group.name)
+pool = cloud.projects.get_by_name("my-project", group=group.id)
 
 plans = cloud.instances.list_service_plans(
-    zone_id=group.cloud_ids[0],
+    zone_id=pool.cloud_id,
     layout_id=target_type.default_layout_id,
     group_id=group.id,
     resource_pool_id=pool.code,
 )
-target_plan = next(p for p in plans if p["name"] == "G2S4")
+target_plan, = (p for p in plans if p["name"] == "G2S4")
 
 instance = cloud.instances.create(
     name="api-worker-01",

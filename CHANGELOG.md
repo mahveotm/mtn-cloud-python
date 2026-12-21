@@ -10,6 +10,27 @@ This changelog covers published releases from 0.3.1 onward. See the
 
 ## [Unreleased]
 
+### Added
+
+- Rotating token files, client placement defaults, merged labels and tags, and configuration for pinned placement files and VM recovery policies.
+- Tenant-scoped plan and instance discovery, exact inventory filters, confirmed snapshot restore and digest-checked MOS file uploads.
+- Field comparison against Terraform provider `e1dd664` with Python targets and lifecycle differences.
+
+- Read-only project discovery with `cloud.projects`, project-scoped instance and network lookups, and a project inventory example.
+- Explicit primary and secondary VM networks, plan-sized disks, agent observation, floating addresses, power schedules and attachment updates.
+- IP pools, network domains, router updates, peering, cloud firewall rules, load balancers and TLS certificates.
+- Catalog discovery, previews and receipts for ten services, application membership, database checks and Kubernetes maintenance.
+- Workflow automation, jobs, monitoring, contacts, identities, credentials, Cypher secrets, budgets, environments, scale thresholds and wiki pages.
+- Block storage, direct MOS sessions, backup job management and signed recovery reviews with optional protection on VM deletion.
+- Tenant checks, placement policies, access and activity reviews, and instance exposure reports.
+
+### Changed
+
+- Snapshot operations now check restore inventory and VM state. Creation and deletion wait for confirmation. Rollback reports submission.
+- Secret-bearing calls suppress request and response bodies in logs and errors. Storage registration reads omit credentials. Supplying registration keys or replacing the configuration requires a verified HTTPS console.
+- Firewall examples specify destination ports. In-place rule updates now warn that MTN may reject them.
+- Name and code lookups reject ambiguous matches across pages. Guided provisioning validates project and plan IDs and requires an explicit `cloud_id` for multi-cloud groups.
+
 ## [0.4.3] - 2026-12-13
 
 ### Added

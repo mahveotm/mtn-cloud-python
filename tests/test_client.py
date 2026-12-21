@@ -15,6 +15,7 @@ from mtn_cloud.resources.instance_types import InstanceTypesResource
 from mtn_cloud.resources.instances import InstancesResource
 from mtn_cloud.resources.networks import NetworksResource
 from mtn_cloud.resources.plans import PlansResource
+from mtn_cloud.resources.projects import ProjectsResource
 from mtn_cloud.resources.routers import RoutersResource
 from mtn_cloud.resources.security_groups import SecurityGroupsResource
 from mtn_cloud.resources.storage_buckets import StorageBucketsResource
@@ -127,6 +128,7 @@ class TestMTNCloudResources:
             ("networks", NetworksResource),
             ("routers", RoutersResource),
             ("groups", GroupsResource),
+            ("projects", ProjectsResource),
             ("clouds", CloudsResource),
             ("plans", PlansResource),
             ("storage_buckets", StorageBucketsResource),
@@ -155,6 +157,7 @@ class TestMTNCloudResources:
             "networks",
             "routers",
             "groups",
+            "projects",
             "clouds",
             "plans",
             "storage_buckets",

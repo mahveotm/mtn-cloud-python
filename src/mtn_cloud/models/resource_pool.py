@@ -48,3 +48,10 @@ class ResourcePool(BaseModel):
     def __repr__(self) -> str:
         """Return detailed representation."""
         return self.__str__()
+
+
+class Project(ResourcePool):
+    """An OpenStack resource pool with its resolved group and cloud."""
+
+    group_id: int
+    cloud_id: int

@@ -5,7 +5,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from mtn_cloud.exceptions import ValidationError
+from mtn_cloud.config import MTNCloudConfig
+from mtn_cloud.exceptions import NotFoundError, ValidationError
 from mtn_cloud.models.group import Group
 from mtn_cloud.models.instance import (
     Instance,
@@ -594,8 +595,10 @@ def _provision_group() -> Group:
 class TestProvision:
     """Tests for the guided provision() helper and its resolvers."""
 
-    def test_resolve_plan_id_passes_int_through(self, resource: InstancesResource) -> None:
-        """A numeric plan is used directly without a lookup."""
+    def test_resolve_plan_id_checks_inventory(self, resource, mock_http):
+        mock_http.get.return_value = {"plans": [{"id": 6776, "name": "G2S4"}]}
+        with pytest.raises(ValidationError, match="not found"):
+            resource._resolve_plan_id(999, zone_id=4, layout_id=327, group_id=621)
         assert resource._resolve_plan_id(6776, zone_id=4, layout_id=327, group_id=621) == 6776
 
     def test_resolve_plan_id_by_name(
@@ -617,8 +620,10 @@ class TestProvision:
         with pytest.raises(ValidationError, match="G1S1"):
             resource._resolve_plan_id("G99", zone_id=4, layout_id=327, group_id=621)
 
-    def test_resolve_pool_int_is_normalized(self, resource: InstancesResource) -> None:
-        """A numeric pool ID is normalized to its code with no lookup."""
+    def test_resolve_pool_int_is_normalized(self, resource, mock_http):
+        mock_http.get.return_value = {"data": [{"id": 214, "name": "project"}]}
+        with pytest.raises(NotFoundError):
+            resource._resolve_provision_pool(999, _provision_group())
         assert resource._resolve_provision_pool(214, _provision_group()) == "pool-214"
 
     def test_resolve_pool_auto_selects_single(
@@ -671,7 +676,18 @@ class TestProvision:
                     "siteId": 621,
                     "resourcePoolId": "pool-230",
                 }
-                return {"plans": [{"id": 6776, "name": "G2S4"}]}
+                return {"plans": [{"id": 6776, "name": "G2S4", "maxStorage": 20 << 30}]}
+            if path == "/networks/8":
+                return {
+                    "network": {
+                        "id": 8,
+                        "site": {"id": 621},
+                        "zone": {"id": 4},
+                        "zonePool": {"id": 230},
+                    }
+                }
+            if path == "/options/zoneSecurityGroup":
+                return {"data": [{"id": 17, "name": "dev-default-sg"}]}
             if "zonePools" in path:
                 return {"data": [{"id": 230, "value": "pool-230", "name": "my-project"}]}
             raise AssertionError(f"Unexpected path: {path}")
@@ -697,6 +713,71 @@ class TestProvision:
             "availability_zone": None,
             "security_group": "default",
         }
+        mock_http.post.assert_not_called()
+
+        mock_http.post.return_value = {"instance": SAMPLE_INSTANCE}
+        resource.provision(
+            name="web-01",
+            type="MTN-CS10",
+            group="MTNNG_CLOUD_AZ_1",
+            plan=6776,
+            resource_pool=230,
+            wait=False,
+        )
+        payload = mock_http.post.call_args.kwargs["json"]
+        assert payload["zoneId"] == 4
+        assert payload["config"]["resourcePoolId"] == "pool-230"
+
+        explicit = {
+            "name": "web-01",
+            "type": "MTN-CS10",
+            "group": "MTNNG_CLOUD_AZ_1",
+            "plan": 6776,
+            "network_id": 8,
+            "install_agent": False,
+            "data_volumes": {"logs": 5},
+            "expire_days": 2,
+            "wait": False,
+        }
+        mock_http.config = MTNCloudConfig(
+            group=explicit.pop("group"),
+            cloud_id=4,
+            project="my-project",
+            default_labels=("env",),
+            default_tags={"app": "default", "owner": "ops"},
+        )
+        explicit.update(labels=["env", "web"], tags={"app": "site"})
+        preview = resource.provision(**explicit, dry_run=True)
+        assert preview["instance"]["labels"] == ["env", "web"]
+        assert {item["name"]: item["value"] for item in preview["tags"]} == {
+            "owner": "ops",
+            "app": "site",
+        }
+        mock_http.post.assert_called_once()
+        resource.provision(**explicit)
+        assert preview == mock_http.post.call_args.kwargs["json"]
+        assert preview["networkInterfaces"] == [
+            {"network": {"id": "network-8"}, "primaryInterface": True}
+        ]
+        assert preview["securityGroups"] == [{"id": 17}]
+        assert preview["instance"]["expireDays"] == 2
+        assert [(v["size"], v["rootVolume"]) for v in preview["volumes"]] == [
+            (20, True),
+            (5, False),
+        ]
+
+    def test_ambiguous_group_or_wrong_cloud_stops_before_write(self, resource, mock_http):
+        group = {"id": 1, "name": "east", "cloudIds": [4]}
+        mock_http.get.side_effect = [
+            {"groups": [group], "meta": {"total": 2}},
+            {"groups": [dict(group, id=2)], "meta": {"total": 2}},
+            {"groups": [group]},
+        ]
+        args = {"name": "web", "type": "linux", "group": "east", "plan": 1}
+        with pytest.raises(ValueError, match="ambiguous"):
+            resource.provision(**args)
+        with pytest.raises(ValueError, match="not attached"):
+            resource.provision(**args, cloud_id=5)
         mock_http.post.assert_not_called()
 
 

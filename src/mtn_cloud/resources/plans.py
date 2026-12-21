@@ -1,10 +1,16 @@
 """Resource manager for MTN Cloud service plans."""
 
+import re
+from builtins import list as builtin_list
 from typing import Any
 
-from mtn_cloud.exceptions import NotFoundError
+from mtn_cloud.exceptions import ValidationError
 from mtn_cloud.models.plan import ServicePlan
+from mtn_cloud.resources._defaults import scope_defaults
 from mtn_cloud.resources.base import BaseResource
+from mtn_cloud.resources.instance_types import InstanceTypesResource
+from mtn_cloud.resources.instances import InstancesResource
+from mtn_cloud.resources.projects import list_pools, resolve_cloud, resolve_group, select_pool
 
 
 class PlansResource(BaseResource[ServicePlan]):
@@ -95,13 +101,7 @@ class PlansResource(BaseResource[ServicePlan]):
         Raises:
             NotFoundError: If plan not found
         """
-        plans = self.list(name=name, max_results=1)
-        if not plans:
-            raise NotFoundError(
-                resource_type="ServicePlan",
-                message=f"Service plan with name '{name}' not found",
-            )
-        return plans[0]
+        return self._get_exact(name)
 
     def find(
         self,
@@ -132,3 +132,61 @@ class PlansResource(BaseResource[ServicePlan]):
             return plan
 
         return None
+
+    def discover(
+        self,
+        *,
+        type: str,
+        group: str | int | None = None,
+        cloud_id: int | None = None,
+        resource_pool: str | int | None = None,
+        name_regex: str | None = None,
+    ) -> builtin_list[ServicePlan]:
+        """List tenant-visible plans for an instance type and placement."""
+        pattern = re.compile(name_regex) if name_regex is not None else None
+        scope = self._context(type, group, cloud_id, resource_pool)
+        rows = InstancesResource(self._http).list_service_plans(**scope)
+        return sorted(
+            (
+                ServicePlan.model_validate(row)
+                for row in rows
+                if pattern is None or pattern.search(row.get("name") or "")
+            ),
+            key=lambda plan: (plan.name or "", plan.id),
+        )
+
+    def resolve(
+        self,
+        plan: str | int,
+        *,
+        type: str,
+        group: str | int | None = None,
+        cloud_id: int | None = None,
+        resource_pool: str | int | None = None,
+    ) -> ServicePlan:
+        """Find one exact plan ID, code or name among the choices for provisioning."""
+        scope = self._context(type, group, cloud_id, resource_pool)
+        selected = InstancesResource(self._http)._resolve_plan(plan, **scope)
+        return ServicePlan.model_validate(selected)
+
+    def _context(
+        self,
+        type_code: str,
+        group: str | int | None,
+        cloud_id: int | None,
+        resource_pool: str | int | None,
+    ) -> dict[str, Any]:
+        scope = scope_defaults(
+            self._http, group=group, cloud_id=cloud_id, resource_pool=resource_pool
+        )
+        if scope.group is None:
+            raise ValueError("A group is required for plan discovery")
+        site = resolve_group(self._http, scope.group)
+        zone = resolve_cloud(site, scope.cloud_id)
+        layout = InstanceTypesResource(self._http).get_by_code(type_code).default_layout_id
+        if layout is None:
+            raise ValidationError(f"Instance type {type_code!r} has no available layout")
+        code = None
+        if scope.resource_pool is not None:
+            code = select_pool(list_pools(self._http, site.id, zone), scope.resource_pool).code
+        return {"zone_id": zone, "layout_id": layout, "group_id": site.id, "resource_pool_id": code}

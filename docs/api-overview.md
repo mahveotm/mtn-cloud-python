@@ -10,19 +10,23 @@ For endpoint-by-endpoint signatures, parameters, return types, and raised except
 from mtn_cloud import MTNCloud
 ```
 
-`MTNCloud` exposes lazily-initialized resource managers:
+`MTNCloud` exposes lazily-initialized resource managers including the following.
+
 - `instances`
 - `instance_types`
 - `networks`
 - `routers`
 - `clouds`
 - `groups`
+- [`projects`](api-reference/projects.md)
 - `plans`
 - `storage_buckets`
 - `archive_buckets`
 - `security_groups`
 - `backups`
 - `virtual_images`
+
+The [manager index](api-reference/index.md#additional-managers) covers automation, monitoring, identity, catalog orders, storage, load balancing, recovery and policy reviews.
 
 ## Authentication Options
 
@@ -63,7 +67,7 @@ cloud.archive_buckets.create(...)
 cloud.archive_buckets.upload_file(...)
 
 cloud.security_groups.create(name="web-servers")
-cloud.security_groups.create_rule(sg_id, direction="ingress", protocol="tcp", port_range="22")
+cloud.security_groups.create_rule(sg_id, direction="ingress", protocol="tcp", destination_port_range="22")
 
 cloud.backups.execute(backup_id=42)
 ```

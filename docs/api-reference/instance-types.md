@@ -21,7 +21,7 @@
 ### `get_by_code(code: str) -> InstanceType`
 
 - Endpoint sequence:
-    - `GET /api/instance-types?code=<code>&max=1`
+    - `GET /api/instance-types?code=<code>` (paginated)
 - Returns: `InstanceType`
 - Raises:
     - common API exceptions
@@ -30,7 +30,7 @@
 ### `get_by_name(name: str) -> InstanceType`
 
 - Endpoint sequence:
-    - `GET /api/instance-types?name=<name>&max=1`
+    - `GET /api/instance-types?name=<name>` (paginated)
 - Returns: `InstanceType`
 - Raises:
     - common API exceptions

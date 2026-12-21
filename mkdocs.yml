@@ -57,6 +57,7 @@ nav:
   - Recipes: recipes.md
   - Advanced Cookbook: advanced-cookbook.md
   - API Overview: api-overview.md
+  - Terraform comparison: terraform-parity.md
   - API Reference:
       - Overview: api-reference/index.md
       - Client: api-reference/client.md
@@ -66,9 +67,23 @@ nav:
       - Routers: api-reference/routers.md
       - Clouds: api-reference/clouds.md
       - Groups: api-reference/groups.md
+      - Projects: api-reference/projects.md
       - Plans: api-reference/plans.md
       - Storage Buckets: api-reference/storage-buckets.md
       - Archive Buckets: api-reference/archive-buckets.md
       - Security Groups: api-reference/security-groups.md
       - Backups: api-reference/backups.md
       - Virtual Images: api-reference/virtual-images.md
+      - IP pools, domains and peering: api-reference/network-services.md
+      - Load balancers and TLS: api-reference/load-balancers.md
+      - Catalog and Kubernetes: api-reference/catalog.md
+      - Block storage: api-reference/volumes.md
+      - MTN Object Storage: api-reference/mos.md
+      - Recovery readiness: api-reference/recovery.md
+      - Automation: api-reference/automation.md
+      - Monitoring: api-reference/monitoring.md
+      - Identity and secrets: api-reference/identity.md
+      - Administration: api-reference/administration.md
+      - Tenant and placement controls: api-reference/placements.md
+      - Access and activity reviews: api-reference/audits.md
+      - VM exposure: api-reference/exposure.md

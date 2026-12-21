@@ -18,7 +18,7 @@
 ### `get_by_name(name: str) -> ArchiveBucket`
 
 - Endpoint sequence:
-    - `GET /api/archives/buckets?name=<name>&max=1`
+    - `GET /api/archives/buckets?name=<name>` (paginated)
 - Returns: `ArchiveBucket`
 - Raises:
     - common API exceptions

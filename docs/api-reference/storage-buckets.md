@@ -1,5 +1,9 @@
 # Resource: `cloud.storage_buckets` (`StorageBucketsResource`)
 
+This manager registers storage with the MTN console. To work directly with buckets and objects, use [MOS](mos.md). For NFS and SMB forms, see [catalog discovery](catalog.md#inspect-nfs-and-smb-access-options).
+
+Submitting registration credentials or a replacement configuration requires a verified HTTPS console. Returned configurations omit credential fields. Keep original secrets in a separate store and supply them explicitly when rotating keys.
+
 ### `list(max_results=None, offset=0, sort=None, direction=None, phrase=None, name=None, **filters) -> list[StorageBucket]`
 
 - Endpoint: `GET /api/storage-buckets`
@@ -18,7 +22,7 @@
 ### `get_by_name(name: str) -> StorageBucket`
 
 - Endpoint sequence:
-    - `GET /api/storage-buckets?name=<name>&max=1`
+    - `GET /api/storage-buckets?name=<name>` (paginated)
 - Returns: `StorageBucket`
 - Raises:
     - common API exceptions

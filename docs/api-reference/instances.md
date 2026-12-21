@@ -1,5 +1,11 @@
 # Resource: `cloud.instances` (`InstancesResource`)
 
+## Scoped discovery
+
+Use `cloud.instances.discover(group=..., cloud_id=..., resource_pool=..., name_regex=...)` to filter across pages. It uses configured placement defaults and returns VMs ordered by name and ID. `cloud.instances.lookup(name="worker")` or `lookup(instance_id=42)` verifies the detail record in that scope. Ambiguous matches fail. The unscoped `list` and `get` methods remain available.
+
+Read `vm.type_code`, `vm.layout_id`, `vm.resource_pool_id` and `vm.network_ids` for observed placement. Network IDs are primary first when MTN identifies the primary card. Mutation checks require enough evidence to verify every affected network.
+
 ### `list(max_results=None, offset=0, sort=None, direction=None, phrase=None, name=None, status=None, cloud_id=None, group_id=None, labels=None, **filters) -> list[Instance]`
 
 - Endpoint: `GET /api/instances`
@@ -21,24 +27,25 @@
 - Returns: `Instance`
 - Raises: common API exceptions
 
-### `get_by_name(name: str) -> Instance`
+### `get_by_name(name: str, *, project_id: int | None = None) -> Instance`
 
 - Endpoint sequence:
-    - `GET /api/instances?name=<name>&max=1`
+    - `GET /api/instances?name=<name>` (paginated)
 - Parameters:
     - `name`: instance name
+    - `project_id`: require matching VM project membership
 - Returns: `Instance`
 - Raises:
     - common API exceptions
     - `NotFoundError` when no instance matches
 
-### `create(name: str, *, cloud: str, type: str, group: str, layout: int, plan: int, resource_pool_id: str | int, description=None, environment=None, labels=None, tags=None, copies=1, layout_size=1, availability_zone=None, security_group="default", os_external_network_id=None, create_user=True, workflow_id=None, shutdown_days=None, expire_days=None, create_backup=None, security_groups=None, ports=None, volumes=None, network_interfaces=None, options=None) -> Instance`
+### `create(name: str, *, cloud: str, type: str, group=..., layout: int, plan: int, resource_pool_id=..., description=None, environment=None, labels=None, tags=None, copies=1, layout_size=1, availability_zone=None, security_group="default", os_external_network_id=None, create_user=True, workflow_id=None, shutdown_days=None, expire_days=None, create_backup=None, security_groups=None, ports=None, volumes=None, network_interfaces=None, options=None) -> Instance`
 
 - Endpoint sequence:
-    - `GET /api/groups?name=<group>&max=1` (resolve group name to `group_id`)
+    - `GET /api/groups?name=<group>` (paginated) (resolve group name to `group_id`)
     - `POST /api/instances`
 - Parameters:
-    - Required core fields:
+    - Core fields (use configured defaults for `group` and `resource_pool_id` when available):
         - `name`: new instance name
         - `cloud`: cloud/zone name (example: `MTNNG_CLOUD_AZ_1`)
         - `type`: instance type code (example: `MTN-CS10`)
@@ -61,32 +68,34 @@
     - common API exceptions
     - `NotFoundError` when `group` cannot be resolved
 
-### `provision(name: str, *, type: str, group: str, plan: str | int, resource_pool=None, cloud=None, availability_zone=None, security_group="default", wait=True, timeout=600, dry_run=False, **create_kwargs) -> Instance | dict`
+### `provision(name: str, *, type: str, group=..., plan: str | int, resource_pool=None, cloud=None, cloud_id=None, availability_zone=None, security_group="default", wait=True, power_state=None, timeout=600, dry_run=False, network_id=None, additional_network_ids=(), data_volumes=None, install_agent=None, floating_ip_pool=None, **create_kwargs) -> Instance | dict`
 
-Guided wrapper over `create()` that resolves IDs from names.
+Guided wrapper over `create()` that resolves IDs from names. The client can supply default values for `group`, `resource_pool`, `cloud_id` and `availability_zone`. Explicit inputs take precedence.
 
 - Endpoint sequence:
     - `GET /api/groups?name=<group>` (resolve group → `cloud_ids`)
     - `GET /api/instance-types?code=<type>` (resolve `layout` via `default_layout_id`)
-    - `GET /api/instances/service-plans` (resolve `plan` name → ID, unless `plan` is an int)
-    - `GET /api/options/zonePools` (resolve/auto-select `resource_pool`, unless given as int)
+    - `GET /api/options/zonePools` (resolve the project, including numeric IDs)
+    - `GET /api/instances/service-plans` (check the plan in the selected project, including numeric IDs)
     - `POST /api/instances`, then polls `GET /api/instances/{id}` when `wait=True`
 - Parameters:
     - `type`: instance type code; its `default_layout_id` becomes `layout`
-    - `group`: group name; also used as `cloud` unless `cloud` is given
+    - `group`: exact group name, optional when the client has a default group
     - `plan`: plan name (resolved against the live list) or numeric ID
     - `resource_pool`: pool name, code, or numeric ID. If omitted, the group's single pool is used; if it has several, a `ValidationError` lists them
-    - `cloud`: cloud/zone name; defaults to `group`
+    - `cloud`: cloud name, defaulting to the zone name or group name
+    - `cloud_id`: required for multi-cloud groups
     - `wait`: block until running (default `True`)
+    - `power_state`: optionally request `running`, `stopped` or `suspended` after readiness. Requires `wait=True`. A dry run only previews the creation payload.
     - `timeout`: max seconds to wait when `wait=True`
     - `dry_run`: return the resolved config dict instead of creating
     - `**create_kwargs`: forwarded to `create()` (labels, tags, volumes, network_interfaces, ports, …)
-- Returns: the created `Instance` (running if `wait=True`), or a config `dict` when `dry_run=True`
+- Returns: the created `Instance` after any requested power change, or a config `dict` when `dry_run=True`
 - Raises:
     - `NotFoundError` when the group or instance type can't be resolved
     - `ValidationError` when the plan or resource pool can't be resolved
 
-### `update(instance_id: int, name=None, description=None, labels=None) -> Instance`
+### `update(instance_id: int, name=None, description=None, labels=None, *, environment=None, tags=None, apply_defaults=True) -> Instance`
 
 - Endpoint: `PUT /api/instances/{instance_id}`
 - Parameters:
@@ -94,16 +103,20 @@ Guided wrapper over `create()` that resolves IDs from names.
     - `name`: replacement name
     - `description`: replacement description
     - `labels`: replacement labels list
+    - `apply_defaults`: defaults merge into supplied labels and tags. Set to `False` for exact replacement. Omit either field to keep its current value.
+    - `environment` and `tags` replace the instance context and tag map when provided
 - Returns: `Instance`
 - Raises: common API exceptions
 
-### `delete(instance_id: int, preserve_volumes=False, force=False) -> bool`
+### `delete(instance_id: int, preserve_volumes=False, force=False, *, wait=False, timeout=600, recovery_protection=None) -> bool`
 
 - Endpoint: `DELETE /api/instances/{instance_id}`
 - Parameters:
     - `instance_id`: target instance ID
     - `preserve_volumes`: adds query `preserveVolumes=on`
     - `force`: adds query `force=on`
+    - `wait=True` confirms removal by ID and skips a duplicate submission for a pending deletion
+    - `recovery_protection` requires [signed recovery evidence](recovery.md) and waits for deletion
 - Returns: `True` on successful deletion request
 - Raises: common API exceptions
 
@@ -123,7 +136,7 @@ Guided wrapper over `create()` that resolves IDs from names.
 - Returns: refreshed `Instance`
 - Raises: common API exceptions
 
-### `restart(instance_id: int) -> Instance`
+### `restart(instance_id: int, *, wait=False, timeout=600) -> Instance`
 
 - Endpoint sequence:
     - `PUT /api/instances/{instance_id}/restart`
@@ -195,31 +208,37 @@ Client-side polling helper.
 
 ## Snapshot management
 
+See [snapshot safeguards](recovery.md) for permissions, verification and rollback limits.
+
 ### `list_snapshots(instance_id: int) -> list[Snapshot]`
 
 - Endpoint: `GET /api/instances/{instance_id}/snapshots`
 - Returns: `list[Snapshot]`
 - Raises: common API exceptions
 
-### `create_snapshot(instance_id: int, name: str, *, description=None) -> Snapshot`
+### `create_snapshot(instance_id: int, name: str, *, description=None, timeout=600) -> Snapshot`
 
-- Endpoint: `POST /api/instances/{instance_id}/snapshots`
+- Endpoint: `PUT /api/instances/{instance_id}/snapshot`
 - Parameters:
     - `name`: snapshot name
     - `description`: optional description
 - Returns: `Snapshot`
 - Raises: common API exceptions
 
-### `revert_snapshot(instance_id: int, snapshot_id: int) -> bool`
+### `restore_snapshot(instance_id, snapshot_id, *, snapshot_name, confirm) -> bool`
+
+The [confirmed restore operation](recovery.md) requires an exact name and explicit acknowledgment. The lower-level rollback method remains available.
+
+### `revert_snapshot(instance_id: int, snapshot_id: int, *, expected_name=None) -> bool`
 
 - Endpoint: `PUT /api/instances/{instance_id}/revert-snapshot/{snapshot_id}`
 - The instance should be stopped before reverting
 - Returns: `True` when revert is initiated
 - Raises: common API exceptions
 
-### `delete_snapshot(instance_id: int, snapshot_id: int) -> bool`
+### `delete_snapshot(instance_id: int, snapshot_id: int, *, expected_name=None, timeout=600) -> bool`
 
-- Endpoint: `DELETE /api/instances/{instance_id}/snapshots/{snapshot_id}`
+- Endpoint: `DELETE /api/snapshots/{snapshot_id}`
 - Returns: `True` on success
 - Raises: common API exceptions
 
@@ -256,3 +275,53 @@ These helpers resolve the IDs and codes required by `create()` using permission-
 - Returns: list of plan dicts from response key `plans`
 
 **`ResourcePool` model fields:** `id` (numeric), `code` (alias of API `value`, e.g. `"pool-214"`), `name`, `external_id` (OpenStack pool ID), `is_default`.
+
+## Explicit VM placement
+
+Pass `network_id` to select a primary network and use the project-aware request builder. The following example performs discovery only.
+
+```python
+request = dict(
+    name="web-01", group="site", cloud_id=2, resource_pool="dev",
+    type="MTN-CS10", plan="G2S4", network_id=4,
+    additional_network_ids=[5], data_volumes={"reports": 20},
+    security_groups=["web"], install_agent=False,
+    shutdown_days=1, expire_days=2,
+)
+preview = cloud.instances.provision(**request, dry_run=True)
+print(preview["zoneId"], preview["volumes"], preview["networkInterfaces"])
+```
+
+Remove `dry_run=True` only when you intend to provision a billable VM. Submission repeats discovery. With `network_id` the preview is the resolved wire payload. Without it the original compact dry-run dictionary remains available. Use one VM per request and keep raw `options`, `network_interfaces` and `volumes` for the low-level path.
+
+The primary and secondary networks must be active in the selected group, cloud and project. The root disk uses whole GiB from the plan. The project default security group remains attached. The agent defaults to the primary network's external router connectivity. Set `install_agent` explicitly to bypass detection. `floating_ip_pool` selects a named allocation pool during creation. A requested public address is checked after the VM starts when waiting.
+
+## Edit an existing VM
+
+| Method on `cloud.instances` | Behavior |
+| --- | --- |
+| `get_service_plan(plan, zone_id=..., layout_id=..., group_id=..., resource_pool_id=...)` | Resolve a project plan by name, code or ID. |
+| `change_plan(id, plan)` | Check a running root-only VM and wait for the new plan. The lower-level `resize` submits an explicit plan ID. |
+| `update_attachments(id, add_network_ids=[...], add_disks={"logs": 20}, grow_disks={"data": 60})` | Preserve existing attachments. Disk sizes are final whole GiB values. A resize may interrupt service. |
+| `set_power(id, "stopped")` | Converge to `running`, `stopped` or `suspended`. Use `restart(id, wait=True)` to check for a fresh restart transition. |
+| `observe_agent(id)` | Return reported installation status, source and available version and heartbeat evidence. |
+| `security_group_ids(id)`, `set_security_groups(id, ["web"])` | Inspect or replace effective membership while retaining the default group. |
+| `list_floating_ips(project_id=...)` | Show addresses assigned to visible VMs. |
+| `set_floating_ip(id, pool="public")` | Allocate and confirm an address. Pass `pool=None, expected_ip=...` to detach a known address. It may remain allocated. |
+| `wait_until_deleted(id)` | Resume observation after deletion without resubmitting a request. |
+
+## Weekly power schedules
+
+```python
+from mtn_cloud.models import PowerScheduleSettings
+
+settings = PowerScheduleSettings(
+    name="office-hours", timezone="Africa/Lagos",
+    hours={"monday": "08:30-17:00", "sunday": "00:00-00:00"},
+)
+schedule = cloud.power_schedules.create(settings)
+```
+
+Schedules start disabled. Omitted days run all day. `00:00-00:00` keeps a VM off for the day. `update(schedule.id, settings)` replaces all days. Set `stop_only=True` to schedule only shutdowns. Inspect with `get(id)` and remove a schedule with `delete(id)`.
+
+Read `assignment(instance_id)` before changing a VM. Use `assign(instance_id, schedule.id)` when unassigned. Supply `expected=old_id` for a replacement or `assign(instance_id, None, expected=old_id)` for removal.

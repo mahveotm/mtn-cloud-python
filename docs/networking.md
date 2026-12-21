@@ -24,7 +24,8 @@ from mtn_cloud import MTNCloud
 cloud = MTNCloud(token="your-api-token")
 
 group = cloud.groups.get_by_name("MTNNG_CLOUD_AZ_1")
-cloud_id = group.cloud_ids[0]
+pool = cloud.projects.get_by_name("my-project", group=group.id)
+cloud_id = pool.cloud_id
 network_types = cloud.networks.list_types(openstack_only=True)
 
 print("group:", group.id, "cloud_id:", cloud_id)
@@ -41,14 +42,13 @@ for network in networks[:5]:
     print(network.id, network.name, network.cidr)
 
 net_type = next(t for t in network_types if t.code == "openstackPrivate")
-pool = cloud.instances.get_resource_pool("my-project", group=group.name)
 
 new_network = cloud.networks.create(
     name="mtn-prod-net",
-    cloud_id=cloud_id,                  # from group.cloud_ids[0]
+    cloud_id=cloud_id,                  # from the selected project
     group_id=group.id,                  # from groups.get_by_name(...)
     type_id=net_type.id,                # an OpenStack type from list_types(openstack_only=True)
-    resource_pool_id=pool.id,           # numeric pool ID from get_resource_pool(...)
+    resource_pool_id=pool.id,           # numeric project ID
     cidr="10.42.10.0/24",
     gateway="10.42.10.1",
     dns_primary="8.8.8.8",

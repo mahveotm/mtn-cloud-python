@@ -1,0 +1,1440 @@
+terraform_path,terraform_type,flags,python_target,status,notes
+provider.mtncloud.allowed_principal_ids,list(number),optional,MTNCloudConfig.allowed_principal_ids,mapped,
+provider.mtncloud.availability_zone,string,optional,MTNCloudConfig.availability_zone,mapped,
+provider.mtncloud.cloud_id,number,optional,MTNCloudConfig.cloud_id,mapped,
+provider.mtncloud.default_labels,list(string),optional,MTNCloudConfig.default_labels,mapped,"Stable union with resource labels, keeping the first occurrence."
+provider.mtncloud.default_tags,map(string),optional,MTNCloudConfig.default_tags,mapped,Resource values win for matching keys.
+provider.mtncloud.expected_tenant_id,number,optional,MTNCloudConfig.expected_tenant_id,mapped,
+provider.mtncloud.group,string,optional,MTNCloudConfig.group,mapped,
+provider.mtncloud.insecure,bool,optional,MTNCloudConfig.verify_ssl,derived,"Inverse Boolean. Token files, protected access and secret transfers require verified HTTPS."
+provider.mtncloud.password,string,"optional,sensitive",MTNCloudConfig.password,mapped,
+provider.mtncloud.placement_policy_file,string,optional,MTNCloudConfig.placement_policy_file,mapped,
+provider.mtncloud.placement_policy_sha256,string,optional,MTNCloudConfig.placement_policy_sha256,mapped,Supply the digest independently of the policy file. Checked before each authenticated request.
+provider.mtncloud.project,string,optional,MTNCloudConfig.project,mapped,Alias of resource_pool. Configure one selector.
+provider.mtncloud.require_verified_catalog_price,bool,optional,MTNCloudConfig.require_verified_catalog_price,mapped,Fails closed if an authoritative price is unavailable.
+provider.mtncloud.resource_pool,string,optional,MTNCloudConfig.resource_pool,mapped,
+provider.mtncloud.timeout,number,optional,MTNCloudConfig.timeout,mapped,
+provider.mtncloud.token,string,"optional,sensitive",MTNCloudConfig.token,mapped,
+provider.mtncloud.token_file,string,optional,MTNCloudConfig.token_file,mapped,One token in a regular file up to 64 KiB. On 401 the SDK retries a GET once with a changed token. Writes are never replayed.
+provider.mtncloud.url,string,optional,MTNCloudConfig.url,mapped,
+provider.mtncloud.username,string,optional,MTNCloudConfig.username,mapped,
+resource.archive_bucket.account_id,number,optional,archive_buckets.create(account_id=...),mapped,
+resource.archive_bucket.code,string,computed,ArchiveBucket.code,mapped,
+resource.archive_bucket.description,string,optional,archive_buckets.create(description=...),mapped,
+resource.archive_bucket.file_count,number,computed,ArchiveBucket.file_count,mapped,
+resource.archive_bucket.id,string,computed,ArchiveBucket.id,mapped,
+resource.archive_bucket.is_public,bool,"optional,computed",archive_buckets.create(is_public=...),mapped,
+resource.archive_bucket.name,string,required,archive_buckets.create(name=...),mapped,
+resource.archive_bucket.raw_size,number,computed,ArchiveBucket.raw_size,mapped,
+resource.archive_bucket.storage_provider,string,required,storage_buckets.get_by_name(name).id → archive_buckets.create(storage_provider_id=...),derived,Resolve the backing store before creating the archive.
+resource.archive_bucket.visibility,string,"optional,computed",archive_buckets.create(visibility=...),mapped,
+resource.backup_job.backup_ids,set(number),computed,BackupJob.backup_ids,mapped,None means MTN omitted assignments. An empty list means no protected sources.
+resource.backup_job.code,string,required,backups.create_job(code=...),mapped,
+resource.backup_job.id,string,computed,BackupJob.id,mapped,
+resource.backup_job.name,string,required,backups.create_job(name=...),mapped,
+resource.backup_job.retention_count,number,required,backups.create_job(retention_count=...),mapped,
+resource.backup_job.schedule_id,number,optional,backups.create_job(schedule_id=...),mapped,
+resource.boost_cache_order.admin_password_env,string,"optional,computed",BoostCacheOrder.from_env(password_env=...),mapped,Defaults to MTN_CLOUD_BOOST_CACHE_PASSWORD in from_env(). Optional uppercase suffix. Direct constructor accepts the secret itself.
+resource.boost_cache_order.admin_password_wo,string,"optional,sensitive,writeonly",BoostCacheOrder.admin_password,mapped,SecretStr is excluded from dumps and repr. Used for creation only.
+resource.boost_cache_order.admin_username,string,required,BoostCacheOrder.admin_username,mapped,
+resource.boost_cache_order.allow_forget,bool,"optional,computed",No SDK state removal step,terraform,Discarding a receipt leaves service ownership and billing unchanged.
+resource.boost_cache_order.catalog_item_id,number,computed,CatalogReceipt.product_id,mapped,
+resource.boost_cache_order.cloud_id,number,optional,BoostCacheOrder.cloud_id,mapped,Explicit placement takes precedence over client defaults.
+resource.boost_cache_order.creation_execution_id,number,computed,CatalogReceipt.creation_execution_id,mapped,First execution observed on the original receipt. Pass execution_id to pin a separately saved reference.
+resource.boost_cache_order.creation_instance_id,number,computed,CatalogReceipt.creation_instance_id,mapped,Pinned by catalog_orders.verify_vm on the original receipt only.
+resource.boost_cache_order.delete_instance_id,number,optional,catalog_orders.delete_vm(confirm_instance_id=...),mapped,"Requires the original receipt object, verified execution and VM in the creating session."
+resource.boost_cache_order.execution_status,string,computed,CatalogOrder.execution.status,mapped,May be absent before a workflow is visible.
+resource.boost_cache_order.group,string,optional,BoostCacheOrder.group,mapped,Explicit placement takes precedence over client defaults.
+resource.boost_cache_order.id,string,computed,CatalogReceipt.id,mapped,Inventory ID is a Python integer.
+resource.boost_cache_order.instance_id,number,computed,catalog_orders.verify_vm() → AppMember.id,derived,Returns the verified running VM. Missing evidence raises an error.
+resource.boost_cache_order.name,string,required,BoostCacheOrder.name,mapped,
+resource.boost_cache_order.network_id,number,required,BoostCacheOrder.network_id,mapped,
+resource.boost_cache_order.order_status,string,computed,CatalogOrder.status,mapped,
+resource.boost_cache_order.plan,string,required,BoostCacheOrder.plan,mapped,
+resource.boost_cache_order.provisioning_status,string,computed,DatabaseService.provisioning_status,mapped,Use catalog_orders.database_service to verify delivery. Invalid identity evidence raises an error.
+resource.boost_cache_order.resource_pool,string,required,BoostCacheOrder.project,mapped,Explicit placement takes precedence over client defaults.
+resource.boost_cache_order.root_volume_size_gb,number,required,BoostCacheOrder.root_volume_size,mapped,
+resource.boost_cache_order.valkey_version,string,required,BoostCacheOrder.version,mapped,
+resource.budget.costs,list(number),required,"budgets.create(costs=...), budgets.update(costs=...)",mapped,"Supply 1 yearly, 4 quarterly or 12 monthly amounts."
+resource.budget.currency,string,computed,Budget.currency,mapped,MTN determines the account currency.
+resource.budget.description,string,"optional,computed","budgets.create(description=...), budgets.update(description=...)",mapped,
+resource.budget.enabled,bool,"optional,computed","budgets.create(enabled=...), budgets.update(enabled=...)",mapped,
+resource.budget.id,string,computed,Budget.id,mapped,
+resource.budget.interval,string,"optional,computed","budgets.create(interval=...), budgets.update(interval=...)",mapped,
+resource.budget.name,string,required,"budgets.create(name=...), budgets.update(name=...)",mapped,
+resource.budget.rollover,bool,"optional,computed","budgets.create(rollover=...), budgets.update(rollover=...)",mapped,
+resource.budget.scope,string,"optional,computed","budgets.create(scope=...), budgets.update(scope=...)",mapped,"Group, cloud and user budgets also require scope_id."
+resource.budget.timezone,string,"optional,computed","budgets.create(timezone=...), budgets.update(timezone=...)",mapped,
+resource.budget.year,string,"optional,computed","budgets.create(year=...), budgets.update(year=...)",mapped,
+resource.contact.email_address,string,optional,"contacts.create(email_address=...), contacts.update(email_address=...)",mapped,
+resource.contact.id,string,computed,Contact.id,mapped,
+resource.contact.name,string,required,"contacts.create(name=...), contacts.update(name=...)",mapped,
+resource.contact.slack_hook,string,optional,"contacts.create(slack_hook=...), contacts.update(slack_hook=...)",mapped,Normal contact responses omit webhooks. get_slack_hook(id) requests the value separately.
+resource.contact.sms_address,string,optional,"contacts.create(sms_address=...), contacts.update(sms_address=...)",mapped,
+resource.container_engine_order.allow_forget,bool,"optional,computed",No SDK state removal step,terraform,Discarding a receipt leaves service ownership and billing unchanged.
+resource.container_engine_order.autoscaler_max_nodes,number,optional,ContainerEngineOrder.autoscaler_max_nodes,mapped,
+resource.container_engine_order.autoscaler_min_nodes,number,optional,ContainerEngineOrder.autoscaler_min_nodes,mapped,
+resource.container_engine_order.catalog_item_id,number,computed,CatalogReceipt.product_id,mapped,
+resource.container_engine_order.cloud_id,number,optional,ContainerEngineOrder.cloud_id,mapped,Explicit placement takes precedence over client defaults.
+resource.container_engine_order.cluster_layout,string,required,ContainerEngineOrder.cluster_layout,mapped,
+resource.container_engine_order.creation_execution_id,number,computed,CatalogReceipt.creation_execution_id,mapped,First execution observed on the original receipt. Pass execution_id to pin a separately saved reference.
+resource.container_engine_order.enable_autoscaler,bool,"optional,computed",ContainerEngineOrder.autoscaler_min_nodes + ContainerEngineOrder.autoscaler_max_nodes,derived,Both bounds enable autoscaling. Omit both to disable it.
+resource.container_engine_order.execution_status,string,computed,CatalogOrder.execution.status,mapped,May be absent before a workflow is visible.
+resource.container_engine_order.group,string,optional,ContainerEngineOrder.group,mapped,Explicit placement takes precedence over client defaults.
+resource.container_engine_order.id,string,computed,CatalogReceipt.id,mapped,Inventory ID is a Python integer.
+resource.container_engine_order.kubernetes_version,string,required,ContainerEngineOrder.version,mapped,
+resource.container_engine_order.name,string,required,ContainerEngineOrder.name,mapped,
+resource.container_engine_order.network_id,number,required,ContainerEngineOrder.network_id,mapped,
+resource.container_engine_order.order_status,string,computed,CatalogOrder.status,mapped,
+resource.container_engine_order.plan,string,required,ContainerEngineOrder.plan,mapped,
+resource.container_engine_order.pod_cidr,string,required,ContainerEngineOrder.pod_cidr,mapped,
+resource.container_engine_order.provisioning_status,string,computed,CatalogOrder.provisioning_status,mapped,Use catalog_orders.inspect. Execution completion alone leaves service readiness unverified.
+resource.container_engine_order.resource_pool,string,required,ContainerEngineOrder.project,mapped,Explicit placement takes precedence over client defaults.
+resource.container_engine_order.root_volume_size_gb,number,required,ContainerEngineOrder.root_volume_size,mapped,
+resource.container_engine_order.security_groups,set(string),required,ContainerEngineOrder.security_groups,mapped,
+resource.container_engine_order.service_cidr,string,required,ContainerEngineOrder.service_cidr,mapped,
+resource.container_engine_order.worker_count,number,required,ContainerEngineOrder.workers,mapped,
+resource.container_engine_order.worker_plan,string,optional,ContainerEngineOrder.worker_plan,mapped,
+resource.container_engine_order.worker_root_volume_size_gb,number,optional,ContainerEngineOrder.worker_disk,mapped,
+resource.container_engine_order.worker_security_groups,set(string),optional,ContainerEngineOrder.worker_security_groups,mapped,
+resource.credential.access_key,string,optional,"credentials.create(access_key=...), credentials.update(access_key=...)",mapped,The SDK omits the access key from returned metadata.
+resource.credential.api_key,string,"optional,sensitive","credentials.create(api_key=...), credentials.update(api_key=...)",mapped,Accepts SecretStr. No plaintext value is included in the response model.
+resource.credential.api_key_wo,string,"optional,sensitive,writeonly","credentials.create(api_key=...), credentials.update(api_key=...)",mapped,Write-only input. Accepts SecretStr and does not persist a Terraform state file.
+resource.credential.api_key_wo_version,number,optional,credentials.update(...),terraform,Terraform uses this counter to detect secret changes. Call update with the new value directly.
+resource.credential.client_id,string,optional,"credentials.create(client_id=...), credentials.update(client_id=...)",mapped,
+resource.credential.client_secret,string,"optional,sensitive","credentials.create(client_secret=...), credentials.update(client_secret=...)",mapped,Accepts SecretStr. No plaintext value is included in the response model.
+resource.credential.client_secret_wo,string,"optional,sensitive,writeonly","credentials.create(client_secret=...), credentials.update(client_secret=...)",mapped,Write-only input. Accepts SecretStr and does not persist a Terraform state file.
+resource.credential.client_secret_wo_version,number,optional,credentials.update(...),terraform,Terraform uses this counter to detect secret changes. Call update with the new value directly.
+resource.credential.description,string,"optional,computed","credentials.create(description=...), credentials.update(description=...)",mapped,
+resource.credential.email,string,optional,"credentials.create(email=...), credentials.update(email=...)",mapped,
+resource.credential.enabled,bool,"optional,computed","credentials.create(enabled=...), credentials.update(enabled=...)",mapped,Updates require the full type-specific credentials.
+resource.credential.id,string,computed,Credential.id,mapped,
+resource.credential.key_pair_id,number,optional,"credentials.create(key_pair_id=...), credentials.update(key_pair_id=...)",mapped,
+resource.credential.name,string,required,"credentials.create(name=...), credentials.update(name=...)",mapped,
+resource.credential.password,string,"optional,sensitive","credentials.create(password=...), credentials.update(password=...)",mapped,Accepts SecretStr. No plaintext value is included in the response model.
+resource.credential.password_wo,string,"optional,sensitive,writeonly","credentials.create(password=...), credentials.update(password=...)",mapped,Write-only input. Accepts SecretStr and does not persist a Terraform state file.
+resource.credential.password_wo_version,number,optional,credentials.update(...),terraform,Terraform uses this counter to detect secret changes. Call update with the new value directly.
+resource.credential.secret_key,string,"optional,sensitive","credentials.create(secret_key=...), credentials.update(secret_key=...)",mapped,Accepts SecretStr. No plaintext value is included in the response model.
+resource.credential.secret_key_wo,string,"optional,sensitive,writeonly","credentials.create(secret_key=...), credentials.update(secret_key=...)",mapped,Write-only input. Accepts SecretStr and does not persist a Terraform state file.
+resource.credential.secret_key_wo_version,number,optional,credentials.update(...),terraform,Terraform uses this counter to detect secret changes. Call update with the new value directly.
+resource.credential.tenant,string,optional,"credentials.create(tenant=...), credentials.update(tenant=...)",mapped,
+resource.credential.type,string,required,credentials.create(credential_type=...),mapped,Use a new credential for a different type.
+resource.credential.username,string,optional,"credentials.create(username=...), credentials.update(username=...)",mapped,
+resource.cypher_secret.id,string,computed,CypherEntry.id,mapped,
+resource.cypher_secret.key,string,required,cypher.create(key=...),mapped,Use a relative path under secret/. An existing key can be overwritten.
+resource.cypher_secret.ttl,number,"optional,computed",cypher.create(ttl=...),mapped,Lease in seconds. MTN can retain the initial lease when overwriting a key.
+resource.cypher_secret.value,string,"required,sensitive",cypher.create(value=...),mapped,Write a string over verified HTTPS. The result contains metadata only.
+resource.environment.active,bool,"optional,computed","environments.create(active=...), environments.update(active=...)",mapped,
+resource.environment.code,string,"optional,computed","environments.create(code=...), environments.update(code=...)",mapped,
+resource.environment.description,string,"optional,computed","environments.create(description=...), environments.update(description=...)",mapped,
+resource.environment.id,string,computed,Environment.id,mapped,
+resource.environment.name,string,required,"environments.create(name=...), environments.update(name=...)",mapped,
+resource.environment.visibility,string,"optional,computed","environments.create(visibility=...), environments.update(visibility=...)",mapped,
+resource.execute_schedule.cron,string,required,"execute_schedules.create(cron=...), execute_schedules.update(cron=...)",mapped,
+resource.execute_schedule.description,string,"optional,computed","execute_schedules.create(description=...), execute_schedules.update(description=...)",mapped,
+resource.execute_schedule.enabled,bool,"optional,computed","execute_schedules.create(enabled=...), execute_schedules.update(enabled=...)",mapped,SDK default is False. Set True to enable the schedule.
+resource.execute_schedule.id,string,computed,ExecuteSchedule.id,mapped,
+resource.execute_schedule.name,string,required,"execute_schedules.create(name=...), execute_schedules.update(name=...)",mapped,
+resource.execute_schedule.timezone,string,required,"execute_schedules.create(timezone=...), execute_schedules.update(timezone=...)",mapped,
+resource.execute_schedule.visibility,string,"optional,computed","execute_schedules.create(visibility=...), execute_schedules.update(visibility=...)",mapped,
+resource.instance.additional_network_ids,set(number),"optional,computed",instances.provision(additional_network_ids=...),mapped,Use instances.update_attachments(add_network_ids=...) to add interfaces to an existing VM.
+resource.instance.agent_source,string,computed,instances.observe_agent(instance_id).source,mapped,
+resource.instance.agent_status,string,computed,instances.observe_agent(instance_id).status,mapped,
+resource.instance.agent_version,string,computed,instances.observe_agent(instance_id).version,mapped,
+resource.instance.availability_zone,string,"optional,computed",instances.provision(availability_zone=...),mapped,
+resource.instance.cloud_id,number,computed,Instance.cloud_id,mapped,
+resource.instance.create_backup,bool,optional,instances.provision(create_backup=...),mapped,
+resource.instance.create_user,bool,"optional,computed",instances.provision(create_user=...),mapped,
+resource.instance.data_volumes,set(object),"optional,computed",instances.provision(data_volumes=...),derived,Supply a mapping of unique disk names to whole GiB. Add or grow disks explicitly on an existing VM.
+resource.instance.data_volumes.name,string,required,instances.provision(data_volumes=...),derived,Dictionary key. The root disk is reserved.
+resource.instance.data_volumes.size_gb,number,required,instances.provision(data_volumes=...),derived,Dictionary value in whole GiB.
+resource.instance.description,string,optional,instances.provision(description=...),mapped,
+resource.instance.environment,string,optional,instances.provision(environment=...),mapped,
+resource.instance.expire_days,number,optional,instances.provision(expire_days=...),mapped,
+resource.instance.external_ip,string,computed,Instance.external_ip,mapped,
+resource.instance.floating_ip_pool,string,optional,instances.provision(floating_ip_pool=...),mapped,
+resource.instance.group,string,"optional,computed",instances.provision(group=...),mapped,
+resource.instance.group_id,number,computed,Instance.group_id,mapped,
+resource.instance.id,string,computed,Instance.id,mapped,
+resource.instance.install_agent,bool,"optional,computed",instances.provision(install_agent=...),mapped,With an explicit network the SDK infers the default from gateway connectivity.
+resource.instance.labels,list(string),optional,instances.provision(labels=...),mapped,
+resource.instance.labels_all,list(string),computed,MTNCloudConfig.effective_labels(labels),derived,Use Instance.labels for the observed values.
+resource.instance.layout_id,number,computed,Instance.layout_id,mapped,
+resource.instance.name,string,required,instances.provision(name=...),mapped,
+resource.instance.network_id,number,"optional,computed",instances.provision(network_id=...),mapped,Pass the primary ID for the provider-style OpenStack flow. Omitting it keeps the legacy provisioning flow.
+resource.instance.os_external_network_id,string,optional,instances.provision(os_external_network_id=...),mapped,
+resource.instance.plan,string,required,instances.provision(plan=...),mapped,
+resource.instance.plan_id,number,computed,Instance.plan.id,mapped,Available when the VM includes its plan.
+resource.instance.power_state,string,optional,instances.provision(power_state=...),mapped,Requires wait=True. A stop or suspend runs after creation and readiness.
+resource.instance.primary_ip,string,computed,Instance.ip_address,mapped,ip_address stays private. The convenience property primary_ip can fall back to the public address.
+resource.instance.resource_pool,string,"optional,computed",instances.provision(resource_pool=...),mapped,
+resource.instance.resource_pool_id,string,computed,Instance.resource_pool_id,mapped,
+resource.instance.security_group,string,"optional,computed",instances.provision(security_group=...),mapped,
+resource.instance.security_groups,list(string),optional,instances.provision(security_groups=...),mapped,
+resource.instance.shutdown_days,number,optional,instances.provision(shutdown_days=...),mapped,
+resource.instance.status,string,computed,Instance.status,mapped,
+resource.instance.tags,map(string),optional,instances.provision(tags=...),mapped,
+resource.instance.tags_all,map(string),computed,MTNCloudConfig.effective_tags(tags),derived,Use Instance.tags for the observed values.
+resource.instance.type,string,required,instances.provision(type=...),mapped,
+resource.instance.wait_for_ready,bool,"optional,computed",instances.provision(wait=...),mapped,
+resource.instance.workflow_id,number,optional,instances.provision(workflow_id=...),mapped,
+resource.instance.recovery_protection,block,optional,MTNCloudConfig.recovery_protection or instances.delete(recovery_protection=...),derived,Bind a RecoveryPolicy to the VM ID for this client or pass it for one deletion. Persist the policy with the application.
+resource.instance.recovery_protection.backup_id,number,required,RecoveryPolicy.backup_id,mapped,
+resource.instance.recovery_protection.backup_record_file,string,required,RecoveryPolicy.backup_record_file,mapped,
+resource.instance.recovery_protection.drill_record_file,string,required,RecoveryPolicy.drill_record_file,mapped,
+resource.instance.recovery_protection.evidence_public_key,string,required,RecoveryPolicy.evidence_public_key,mapped,
+resource.instance.recovery_protection.max_drill_age_days,number,required,RecoveryPolicy.max_drill_age_days,mapped,
+resource.instance.recovery_protection.max_rpo_minutes,number,required,RecoveryPolicy.max_rpo_minutes,mapped,
+resource.instance.recovery_protection.max_rto_minutes,number,required,RecoveryPolicy.max_rto_minutes,mapped,
+resource.instance.timeouts,block,optional,MTNCloudConfig.timeout and method timeout parameters,derived,Python accepts seconds. Request timeouts and readiness polling budgets are distinct.
+resource.instance.timeouts.create,string,optional,instances.provision(timeout=...),derived,Seconds for requests or individual waits. No Terraform operation deadline across multiple calls.
+resource.instance.timeouts.delete,string,optional,"instances.delete(wait=True, timeout=...)",derived,Seconds for requests or individual waits. No Terraform operation deadline across multiple calls.
+resource.instance.timeouts.read,string,optional,MTNCloudConfig.timeout,derived,Seconds for requests or individual waits. No Terraform operation deadline across multiple calls.
+resource.instance.timeouts.update,string,optional,"instances.change_plan(timeout=...), instances.update_attachments(timeout=...), MTNCloudConfig.timeout",derived,Seconds for requests or individual waits. No Terraform operation deadline across multiple calls.
+resource.instance_power_schedule.id,string,computed,power_schedules.assignment(instance_id),derived,The assignment is keyed by the VM ID.
+resource.instance_power_schedule.instance_id,string,required,power_schedules.assign(instance_id=...),mapped,
+resource.instance_power_schedule.power_schedule_id,string,required,power_schedules.assign(schedule_id=...),mapped,
+resource.instance_settings.data_volumes,set(object),optional,"instances.update_attachments(add_disks=..., grow_disks=...)",derived,Supply a mapping of unique disk names to whole GiB. Add or grow disks explicitly on an existing VM.
+resource.instance_settings.data_volumes.name,string,required,"instances.update_attachments(add_disks=..., grow_disks=...)",derived,Dictionary key. The root disk is reserved.
+resource.instance_settings.data_volumes.size_gb,number,required,"instances.update_attachments(add_disks=..., grow_disks=...)",derived,Dictionary value in whole GiB.
+resource.instance_settings.description,string,"optional,computed",instances.update(description=...),mapped,
+resource.instance_settings.floating_ip_pool,string,optional,instances.set_floating_ip(pool=...),mapped,For detach use pool=None and identify the previously attached address with expected_ip.
+resource.instance_settings.id,string,computed,Instance.id,mapped,
+resource.instance_settings.instance_id,string,required,instances.update(instance_id=...),mapped,
+resource.instance_settings.labels,set(string),"optional,computed",instances.update(labels=...),mapped,Pass apply_defaults=False to replace exactly. Omission preserves existing values.
+resource.instance_settings.managed_floating_ip,string,computed,instances.set_floating_ip(...).external_ip,derived,Retain the returned address for the next change.
+resource.instance_settings.plan,string,"optional,computed",instances.change_plan(plan=...),mapped,
+resource.instance_settings.power_state,string,"optional,computed",instances.set_power(state=...),mapped,
+resource.instance_settings.restart_trigger,string,optional,"instances.restart(instance_id, wait=True)",terraform,The application stores and compares the previous trigger. Call restart only on a change.
+resource.instance_settings.security_groups,set(string),optional,instances.set_security_groups(groups=...),mapped,
+resource.instance_settings.tags,map(string),"optional,computed",instances.update(tags=...),mapped,Pass apply_defaults=False to replace exactly. Omission preserves existing values.
+resource.instance_settings.timeout_minutes,number,optional,"instances.set_power(timeout=...), instances.change_plan(timeout=...), instances.update_attachments(timeout=...)",derived,Convert minutes to seconds and pass the remaining budget to individual waits.
+resource.instance_snapshot.description,string,computed,instances.create_snapshot(description=...),mapped,
+resource.instance_snapshot.id,string,computed,Snapshot.id,mapped,
+resource.instance_snapshot.instance_id,number,required,instances.create_snapshot(instance_id=...),mapped,
+resource.instance_snapshot.name,string,required,instances.create_snapshot(name=...),mapped,
+resource.instance_snapshot.status,string,computed,Snapshot.status,mapped,
+resource.ipv4_ip_pool.dns_domain,string,"optional,computed","ip_pools.create(dns_domain=...), ip_pools.update(dns_domain=...)",mapped,
+resource.ipv4_ip_pool.gateway,string,"optional,computed","ip_pools.create(gateway=...), ip_pools.update(gateway=...)",mapped,
+resource.ipv4_ip_pool.id,string,computed,NetworkPool.id,mapped,
+resource.ipv4_ip_pool.ip_range,list(object),required,"ip_pools.create(ip_ranges=...), ip_pools.update(ip_ranges=...)",mapped,
+resource.ipv4_ip_pool.ip_range.ending_address,string,required,IPRange.end_address,mapped,
+resource.ipv4_ip_pool.ip_range.starting_address,string,required,IPRange.start_address,mapped,
+resource.ipv4_ip_pool.name,string,required,"ip_pools.create(name=...), ip_pools.update(name=...)",mapped,
+resource.ipv4_ip_pool.netmask,string,"optional,computed","ip_pools.create(netmask=...), ip_pools.update(netmask=...)",mapped,
+resource.job.custom_config,string,optional,"jobs.create(custom_config=...), jobs.update(custom_config=...)",mapped,Pass the custom configuration string for a task job.
+resource.job.custom_options,map(string),optional,"jobs.create(custom_options=...), jobs.update(custom_options=...)",mapped,Pass a Python mapping for a workflow job.
+resource.job.date_time,string,optional,"jobs.create(date_time=...), jobs.update(date_time=...)",mapped,Supply an RFC 3339 string with schedule_mode='date_time'.
+resource.job.enabled,bool,"optional,computed","jobs.create(enabled=...), jobs.update(enabled=...)",mapped,SDK default is False. Set True to enable the job.
+resource.job.execute_schedule_id,number,optional,"jobs.create(execute_schedule_id=...), jobs.update(execute_schedule_id=...)",mapped,Used with schedule_mode='schedule'.
+resource.job.id,string,computed,Job.id,mapped,
+resource.job.instance_label,string,optional,"jobs.create(instance_label=...), jobs.update(instance_label=...)",mapped,
+resource.job.labels,list(string),optional,"jobs.create(labels=...), jobs.update(labels=...)",mapped,Merged with default_labels on creation and when explicitly updating labels.
+resource.job.labels_all,list(string),computed,MTNCloudConfig.effective_labels(labels),derived,"Default labels first, then resource labels, with duplicates removed."
+resource.job.name,string,required,"jobs.create(name=...), jobs.update(name=...)",mapped,
+resource.job.schedule_mode,string,"optional,computed","jobs.create(schedule_mode=...), jobs.update(schedule_mode=...)",mapped,
+resource.job.target_type,string,required,"jobs.create(target_type=...), jobs.update(target_type=...)",mapped,
+resource.job.targets,list(number),optional,"jobs.create(targets=...), jobs.update(targets=...)",mapped,"A list of instance IDs, serialized as refId objects."
+resource.job.task_id,number,optional,"jobs.create(task_id=...), jobs.update(task_id=...)",mapped,Use exactly one task or workflow. Switching kinds requires a new job.
+resource.job.workflow_id,number,optional,"jobs.create(workflow_id=...), jobs.update(workflow_id=...)",mapped,Use exactly one task or workflow. Switching kinds requires a new job.
+resource.kafka_order.admin_password_env,string,optional,MessagingOrder.from_env(password_env=...),mapped,Defaults to MTN_CLOUD_KAFKA_PASSWORD in from_env(). Optional uppercase suffix. Direct constructor accepts the secret itself.
+resource.kafka_order.admin_password_wo,string,"optional,sensitive,writeonly",MessagingOrder.admin_password,mapped,SecretStr is excluded from dumps and repr. Used for creation only.
+resource.kafka_order.admin_username,string,required,MessagingOrder.admin_username,mapped,
+resource.kafka_order.allow_forget,bool,"optional,computed",No SDK state removal step,terraform,Discarding a receipt leaves service ownership and billing unchanged.
+resource.kafka_order.catalog_item_id,number,computed,CatalogReceipt.product_id,mapped,
+resource.kafka_order.cloud_id,number,optional,MessagingOrder.cloud_id,mapped,Explicit placement takes precedence over client defaults.
+resource.kafka_order.creation_execution_id,number,computed,CatalogReceipt.creation_execution_id,mapped,First execution observed on the original receipt. Pass execution_id to pin a separately saved reference.
+resource.kafka_order.execution_status,string,computed,CatalogOrder.execution.status,mapped,May be absent before a workflow is visible.
+resource.kafka_order.group,string,optional,MessagingOrder.group,mapped,Explicit placement takes precedence over client defaults.
+resource.kafka_order.id,string,computed,CatalogReceipt.id,mapped,Inventory ID is a Python integer.
+resource.kafka_order.name,string,required,MessagingOrder.name,mapped,
+resource.kafka_order.network_id,number,required,MessagingOrder.network_id,mapped,
+resource.kafka_order.order_status,string,computed,CatalogOrder.status,mapped,
+resource.kafka_order.plan,string,required,MessagingOrder.plan,mapped,
+resource.kafka_order.provisioning_status,string,computed,CatalogOrder.provisioning_status,mapped,Use catalog_orders.inspect. Execution completion alone leaves service readiness unverified.
+resource.kafka_order.resource_pool,string,required,MessagingOrder.project,mapped,Explicit placement takes precedence over client defaults.
+resource.kafka_order.root_volume_size_gb,number,required,MessagingOrder.root_volume_size,mapped,
+resource.kafka_order.security_groups,set(string),required,MessagingOrder.security_groups,mapped,
+resource.kafka_order.version,string,required,MessagingOrder.version,mapped,"Select engine=""kafka""."
+resource.key_pair.id,string,computed,KeyPair.id,mapped,
+resource.key_pair.name,string,required,key_pairs.create(name=...),mapped,
+resource.key_pair.passphrase,string,"optional,sensitive",key_pairs.create(passphrase=...),mapped,Accepts SecretStr. No plaintext value is included in the response model.
+resource.key_pair.passphrase_wo,string,"optional,sensitive,writeonly",key_pairs.create(passphrase=...),mapped,Write-only input. Accepts SecretStr and does not persist a Terraform state file.
+resource.key_pair.passphrase_wo_version,number,optional,key_pairs.create(...),terraform,Terraform uses this counter to trigger replacement. Rotate explicitly with a new key pair.
+resource.key_pair.private_key,string,"optional,sensitive",key_pairs.create(private_key=...),mapped,Accepts SecretStr. No plaintext value is included in the response model.
+resource.key_pair.private_key_wo,string,"optional,sensitive,writeonly",key_pairs.create(private_key=...),mapped,Write-only input. Accepts SecretStr and does not persist a Terraform state file.
+resource.key_pair.private_key_wo_version,number,optional,key_pairs.create(...),terraform,Terraform uses this counter to trigger replacement. Rotate explicitly with a new key pair.
+resource.key_pair.public_key,string,required,key_pairs.create(public_key=...),mapped,Create another key pair to replace existing key material.
+resource.kubernetes_order.allow_forget,bool,"optional,computed",No SDK state removal step,terraform,Discarding a receipt leaves service ownership and billing unchanged.
+resource.kubernetes_order.api_virtual_ip,string,optional,KubernetesOrder.virtual_ip,mapped,
+resource.kubernetes_order.catalog_item_id,number,computed,CatalogReceipt.product_id,mapped,
+resource.kubernetes_order.cloud_id,number,optional,KubernetesOrder.cloud_id,mapped,Explicit placement takes precedence over client defaults.
+resource.kubernetes_order.cluster_id,number,computed,KubernetesDelivery.cluster_id,mapped,
+resource.kubernetes_order.cluster_uuid,string,computed,KubernetesDelivery.uuid,mapped,
+resource.kubernetes_order.cni_provider,string,required,KubernetesOrder.cni_provider,mapped,
+resource.kubernetes_order.control_plane_count,number,required,KubernetesOrder.masters,mapped,
+resource.kubernetes_order.creation_execution_id,number,computed,CatalogReceipt.creation_execution_id,mapped,First execution observed on the original receipt. Pass execution_id to pin a separately saved reference.
+resource.kubernetes_order.creation_instance_id,number,computed,CatalogReceipt.creation_instance_id,derived,Reserved single-VM field. This workflow has no standalone VM target.
+resource.kubernetes_order.execution_status,string,computed,CatalogOrder.execution.status,mapped,May be absent before a workflow is visible.
+resource.kubernetes_order.group,string,optional,KubernetesOrder.group,mapped,Explicit placement takes precedence over client defaults.
+resource.kubernetes_order.id,string,computed,CatalogReceipt.id,mapped,Inventory ID is a Python integer.
+resource.kubernetes_order.initial_node_roles,map(string),computed,KubernetesDelivery.initial_node_roles,mapped,
+resource.kubernetes_order.instance_id,number,computed,CatalogOrder.instance_id,derived,Reserved single-VM field. This workflow has no standalone VM target.
+resource.kubernetes_order.name,string,required,KubernetesOrder.name,mapped,
+resource.kubernetes_order.network_id,number,required,KubernetesOrder.network_id,mapped,
+resource.kubernetes_order.order_status,string,computed,CatalogOrder.status,mapped,
+resource.kubernetes_order.plan,string,required,KubernetesOrder.plan,mapped,
+resource.kubernetes_order.provisioning_status,string,computed,CatalogOrder.provisioning_status + KubernetesDelivery.status,derived,Verify against the original cluster and roles. Missing identity or health evidence raises an error.
+resource.kubernetes_order.resource_pool,string,required,KubernetesOrder.project,mapped,Explicit placement takes precedence over client defaults.
+resource.kubernetes_order.root_volume_size_gb,number,required,KubernetesOrder.root_volume_size,mapped,
+resource.kubernetes_order.security_groups,set(string),required,KubernetesOrder.security_groups,mapped,
+resource.kubernetes_order.worker_count,number,required,KubernetesOrder.workers,mapped,
+resource.kubernetes_order.worker_plan,string,optional,KubernetesOrder.worker_plan,mapped,
+resource.kubernetes_order.worker_root_volume_size_gb,number,optional,KubernetesOrder.worker_disk,mapped,
+resource.load_balancer.id,string,computed,LoadBalancer.id,mapped,
+resource.load_balancer.name,string,required,"load_balancers.create(name=...), load_balancers.update(name=...)",mapped,
+resource.load_balancer.network_id,number,required,"load_balancers.create(network_id=...), load_balancers.update(network_id=...)",mapped,
+resource.load_balancer.operating_status,string,computed,LoadBalancer.operating_status,mapped,
+resource.load_balancer.provisioning_status,string,computed,LoadBalancer.provisioning_status,mapped,
+resource.load_balancer.vip_address,string,computed,LoadBalancer.vip_address,mapped,
+resource.load_balancer.vip_subnet_id,string,computed,LoadBalancer.vip_subnet_id,mapped,
+resource.load_balancer_floating_ip.address,string,computed,load_balancers.get_floating_ip(),mapped,
+resource.load_balancer_floating_ip.id,string,computed,load_balancers.get_floating_ip(),derived,The public IP address is the binding ID.
+resource.load_balancer_floating_ip.load_balancer_id,string,required,load_balancers.attach_floating_ip(load_balancer_id=...),mapped,
+resource.load_balancer_floating_ip.network_id,number,required,load_balancers.attach_floating_ip(network_id=...),mapped,
+resource.load_balancer_floating_ip.pool_id,string,required,load_balancers.attach_floating_ip(pool_id=...),mapped,
+resource.load_balancer_health_monitor.delay,number,required,"load_balancers.create_health_monitor(delay=...), load_balancers.update_health_monitor(delay=...)",mapped,
+resource.load_balancer_health_monitor.enabled,bool,"optional,computed","load_balancers.create_health_monitor(enabled=...), load_balancers.update_health_monitor(enabled=...)",mapped,
+resource.load_balancer_health_monitor.id,string,computed,LoadBalancerHealthMonitor.id,mapped,
+resource.load_balancer_health_monitor.load_balancer_id,string,required,"load_balancers.create_health_monitor(load_balancer_id=...), load_balancers.update_health_monitor(load_balancer_id=...)",mapped,
+resource.load_balancer_health_monitor.max_retries,number,required,"load_balancers.create_health_monitor(max_retries=...), load_balancers.update_health_monitor(max_retries=...)",mapped,
+resource.load_balancer_health_monitor.name,string,required,"load_balancers.create_health_monitor(name=...), load_balancers.update_health_monitor(name=...)",mapped,
+resource.load_balancer_health_monitor.network_id,number,required,"load_balancers.create_health_monitor(network_id=...), load_balancers.update_health_monitor(network_id=...)",mapped,
+resource.load_balancer_health_monitor.operating_status,string,computed,LoadBalancerHealthMonitor.operating_status,mapped,
+resource.load_balancer_health_monitor.pool_id,string,required,"load_balancers.create_health_monitor(pool_id=...), load_balancers.update_health_monitor(pool_id=...)",mapped,
+resource.load_balancer_health_monitor.provisioning_status,string,computed,LoadBalancerHealthMonitor.provisioning_status,mapped,
+resource.load_balancer_health_monitor.timeout,number,required,"load_balancers.create_health_monitor(timeout=...), load_balancers.update_health_monitor(timeout=...)",mapped,
+resource.load_balancer_health_monitor.type,string,required,load_balancers.create_health_monitor(type=...),mapped,
+resource.load_balancer_l7_policy.action,string,required,load_balancers.create_l7_policy(action=...),mapped,
+resource.load_balancer_l7_policy.host,string,optional,load_balancers.create_l7_policy(host=...),mapped,
+resource.load_balancer_l7_policy.id,string,computed,LoadBalancerPolicy.id,mapped,
+resource.load_balancer_l7_policy.listener_id,string,required,load_balancers.create_l7_policy(listener_id=...),mapped,
+resource.load_balancer_l7_policy.load_balancer_id,string,required,load_balancers.create_l7_policy(load_balancer_id=...),mapped,
+resource.load_balancer_l7_policy.name,string,required,load_balancers.create_l7_policy(name=...),mapped,
+resource.load_balancer_l7_policy.network_id,number,required,load_balancers.create_l7_policy(network_id=...),mapped,
+resource.load_balancer_l7_policy.path_prefix,string,optional,load_balancers.create_l7_policy(path_prefix=...),mapped,
+resource.load_balancer_l7_policy.position,number,required,load_balancers.create_l7_policy(position=...),mapped,
+resource.load_balancer_l7_policy.redirect_pool_id,string,optional,load_balancers.create_l7_policy(redirect_pool_id=...),mapped,
+resource.load_balancer_l7_policy.redirect_url,string,optional,load_balancers.create_l7_policy(redirect_url=...),mapped,
+resource.load_balancer_listener.default_pool_id,string,required,"load_balancers.create_listener(default_pool_id=...), load_balancers.update_listener(default_pool_id=...)",mapped,
+resource.load_balancer_listener.enabled,bool,"optional,computed","load_balancers.create_listener(enabled=...), load_balancers.update_listener(enabled=...)",mapped,
+resource.load_balancer_listener.id,string,computed,LoadBalancerListener.id,mapped,
+resource.load_balancer_listener.load_balancer_id,string,required,"load_balancers.create_listener(load_balancer_id=...), load_balancers.update_listener(load_balancer_id=...)",mapped,
+resource.load_balancer_listener.name,string,required,"load_balancers.create_listener(name=...), load_balancers.update_listener(name=...)",mapped,
+resource.load_balancer_listener.network_id,number,required,"load_balancers.create_listener(network_id=...), load_balancers.update_listener(network_id=...)",mapped,
+resource.load_balancer_listener.operating_status,string,computed,LoadBalancerListener.operating_status,mapped,
+resource.load_balancer_listener.port,number,required,load_balancers.create_listener(port=...),mapped,
+resource.load_balancer_listener.protocol,string,required,load_balancers.create_listener(protocol=...),mapped,
+resource.load_balancer_listener.provisioning_status,string,computed,LoadBalancerListener.provisioning_status,mapped,
+resource.load_balancer_listener.tls_certificate_ref,string,optional,"load_balancers.create_listener(tls_certificate_ref=...), load_balancers.update_listener(tls_certificate_ref=...)",mapped,
+resource.load_balancer_member.address,string,required,load_balancers.create_member(address=...),mapped,
+resource.load_balancer_member.enabled,bool,"optional,computed","load_balancers.create_member(enabled=...), load_balancers.update_member(enabled=...)",mapped,
+resource.load_balancer_member.id,string,computed,LoadBalancerMember.id,mapped,
+resource.load_balancer_member.load_balancer_id,string,required,"load_balancers.create_member(load_balancer_id=...), load_balancers.update_member(load_balancer_id=...)",mapped,
+resource.load_balancer_member.name,string,required,"load_balancers.create_member(name=...), load_balancers.update_member(name=...)",mapped,
+resource.load_balancer_member.network_id,number,required,"load_balancers.create_member(network_id=...), load_balancers.update_member(network_id=...)",mapped,
+resource.load_balancer_member.operating_status,string,computed,LoadBalancerMember.operating_status,mapped,
+resource.load_balancer_member.pool_id,string,required,"load_balancers.create_member(pool_id=...), load_balancers.update_member(pool_id=...)",mapped,
+resource.load_balancer_member.port,number,required,load_balancers.create_member(port=...),mapped,
+resource.load_balancer_member.provisioning_status,string,computed,LoadBalancerMember.provisioning_status,mapped,
+resource.load_balancer_member.weight,number,required,"load_balancers.create_member(weight=...), load_balancers.update_member(weight=...)",mapped,
+resource.load_balancer_member_group.id,string,computed,load_balancers.create_member_group(target=...),derived,"The group identity is its target, which callers retain."
+resource.load_balancer_member_group.load_balancer_id,string,required,load_balancers.create_member_group(load_balancer_id=...),mapped,
+resource.load_balancer_member_group.member_ids,set(string),computed,load_balancers.get_member_group() → LoadBalancerMember.id,derived,Collect the IDs of the returned members.
+resource.load_balancer_member_group.network_id,number,required,load_balancers.create_member_group(network_id=...),mapped,
+resource.load_balancer_member_group.pool_id,string,required,load_balancers.create_member_group(pool_id=...),mapped,
+resource.load_balancer_member_group.port,number,required,load_balancers.create_member_group(port=...),mapped,
+resource.load_balancer_member_group.target,string,required,load_balancers.create_member_group(target=...),mapped,
+resource.load_balancer_member_group.weight,number,required,load_balancers.create_member_group(weight=...),mapped,
+resource.load_balancer_pool.algorithm,string,required,"load_balancers.create_pool(algorithm=...), load_balancers.update_pool(algorithm=...)",mapped,
+resource.load_balancer_pool.enabled,bool,"optional,computed","load_balancers.create_pool(enabled=...), load_balancers.update_pool(enabled=...)",mapped,
+resource.load_balancer_pool.id,string,computed,LoadBalancerPool.id,mapped,
+resource.load_balancer_pool.load_balancer_id,string,required,"load_balancers.create_pool(load_balancer_id=...), load_balancers.update_pool(load_balancer_id=...)",mapped,
+resource.load_balancer_pool.name,string,required,"load_balancers.create_pool(name=...), load_balancers.update_pool(name=...)",mapped,
+resource.load_balancer_pool.network_id,number,required,"load_balancers.create_pool(network_id=...), load_balancers.update_pool(network_id=...)",mapped,
+resource.load_balancer_pool.operating_status,string,computed,LoadBalancerPool.operating_status,mapped,
+resource.load_balancer_pool.protocol,string,required,load_balancers.create_pool(protocol=...),mapped,
+resource.load_balancer_pool.provisioning_status,string,computed,LoadBalancerPool.provisioning_status,mapped,
+resource.managed_database_order.admin_password_env,string,optional,ManagedDatabaseOrder.from_env(password_env=...),mapped,Defaults to MTN_CLOUD_MANAGED_DATABASE_PASSWORD in from_env(). Optional uppercase suffix. Direct constructor accepts the secret itself.
+resource.managed_database_order.admin_password_wo,string,"optional,sensitive,writeonly",ManagedDatabaseOrder.admin_password,mapped,SecretStr is excluded from dumps and repr. Used for creation only.
+resource.managed_database_order.admin_username,string,required,ManagedDatabaseOrder.admin_username,mapped,
+resource.managed_database_order.allow_forget,bool,"optional,computed",No SDK state removal step,terraform,Discarding a receipt leaves service ownership and billing unchanged.
+resource.managed_database_order.app_id,number,computed,DatabaseService.app_id,mapped,
+resource.managed_database_order.catalog_item_id,number,computed,CatalogReceipt.product_id,mapped,
+resource.managed_database_order.cloud_id,number,optional,ManagedDatabaseOrder.cloud_id,mapped,Explicit placement takes precedence over client defaults.
+resource.managed_database_order.creation_execution_id,number,computed,CatalogReceipt.creation_execution_id,mapped,First execution observed on the original receipt. Pass execution_id to pin a separately saved reference.
+resource.managed_database_order.creation_instance_id,number,computed,CatalogReceipt.creation_instance_id,derived,Reserved single-VM field. This workflow has no standalone VM target.
+resource.managed_database_order.engine,string,required,ManagedDatabaseOrder.engine,mapped,
+resource.managed_database_order.execution_status,string,computed,CatalogOrder.execution.status,mapped,May be absent before a workflow is visible.
+resource.managed_database_order.group,string,optional,ManagedDatabaseOrder.group,mapped,Explicit placement takes precedence over client defaults.
+resource.managed_database_order.id,string,computed,CatalogReceipt.id,mapped,Inventory ID is a Python integer.
+resource.managed_database_order.instance_id,number,computed,CatalogOrder.instance_id,derived,Reserved single-VM field. This workflow has no standalone VM target.
+resource.managed_database_order.instance_ids,list(number),computed,CatalogReceipt.initial_instance_ids,mapped,Pinned on the first verified database_service read in the creating session. Pass expected_ids on later sessions.
+resource.managed_database_order.name,string,required,ManagedDatabaseOrder.name,mapped,
+resource.managed_database_order.network_id,number,required,ManagedDatabaseOrder.network_id,mapped,
+resource.managed_database_order.node_count,number,required,ManagedDatabaseOrder.nodes,mapped,
+resource.managed_database_order.order_status,string,computed,CatalogOrder.status,mapped,
+resource.managed_database_order.plan,string,required,ManagedDatabaseOrder.plan,mapped,
+resource.managed_database_order.provisioning_status,string,computed,DatabaseService.provisioning_status,mapped,Use catalog_orders.database_service to verify delivery. Invalid identity evidence raises an error.
+resource.managed_database_order.resource_pool,string,required,ManagedDatabaseOrder.project,mapped,Explicit placement takes precedence over client defaults.
+resource.managed_database_order.root_volume_size_gb,number,required,ManagedDatabaseOrder.root_volume_size,mapped,
+resource.managed_database_order.security_groups,set(string),required,ManagedDatabaseOrder.security_groups,mapped,
+resource.managed_database_order.version,string,required,ManagedDatabaseOrder.version,mapped,
+resource.mariadb_order.allow_forget,bool,"optional,computed",No SDK state removal step,terraform,Discarding a receipt leaves service ownership and billing unchanged.
+resource.mariadb_order.allowed_cidrs,set(string),required,DatabaseOrder.allowed_cidrs,mapped,
+resource.mariadb_order.auto_security_updates,bool,"optional,computed",DatabaseOrder.auto_security_updates,mapped,SDK defaults to True. Set False explicitly to match the provider default.
+resource.mariadb_order.catalog_item_id,number,computed,CatalogReceipt.product_id,mapped,
+resource.mariadb_order.cloud_id,number,optional,DatabaseOrder.cloud_id,mapped,Explicit placement takes precedence over client defaults.
+resource.mariadb_order.creation_execution_id,number,computed,CatalogReceipt.creation_execution_id,mapped,First execution observed on the original receipt. Pass execution_id to pin a separately saved reference.
+resource.mariadb_order.creation_instance_id,number,computed,CatalogReceipt.creation_instance_id,mapped,Pinned by catalog_orders.verify_vm on the original receipt only.
+resource.mariadb_order.data_volume_sizes_gb,list(number),optional,DatabaseOrder.data_volumes,mapped,
+resource.mariadb_order.database_name,string,optional,DatabaseOrder.database_name,mapped,
+resource.mariadb_order.database_password_env,string,optional,DatabaseOrder.from_env(password_env=...),mapped,Defaults to MTN_CLOUD_MARIADB_PASSWORD in from_env(). Optional uppercase suffix. Direct constructor accepts the secret itself.
+resource.mariadb_order.database_password_wo,string,"optional,sensitive,writeonly",DatabaseOrder.database_password,mapped,SecretStr is excluded from dumps and repr. Used for creation only.
+resource.mariadb_order.database_user,string,optional,DatabaseOrder.database_user,mapped,
+resource.mariadb_order.delete_instance_id,number,optional,catalog_orders.delete_vm(confirm_instance_id=...),mapped,"Requires the original receipt object, verified execution and VM in the creating session."
+resource.mariadb_order.execution_status,string,computed,CatalogOrder.execution.status,mapped,May be absent before a workflow is visible.
+resource.mariadb_order.group,string,optional,DatabaseOrder.group,mapped,Explicit placement takes precedence over client defaults.
+resource.mariadb_order.id,string,computed,CatalogReceipt.id,mapped,Inventory ID is a Python integer.
+resource.mariadb_order.instance_id,number,computed,catalog_orders.verify_vm() → AppMember.id,derived,Returns the verified running VM. Missing evidence raises an error.
+resource.mariadb_order.mariadb_version,string,required,DatabaseOrder.version,mapped,"Select engine=""mariadb""."
+resource.mariadb_order.name,string,required,DatabaseOrder.name,mapped,
+resource.mariadb_order.network_id,number,required,DatabaseOrder.network_id,mapped,
+resource.mariadb_order.order_status,string,computed,CatalogOrder.status,mapped,
+resource.mariadb_order.password_expiry_days,number,optional,DatabaseOrder.password_expiry_days,mapped,
+resource.mariadb_order.plan,string,required,DatabaseOrder.plan,mapped,
+resource.mariadb_order.provisioning_status,string,computed,DatabaseService.provisioning_status,mapped,Use catalog_orders.database_service to verify delivery. Invalid identity evidence raises an error.
+resource.mariadb_order.require_ssl,bool,"optional,computed",DatabaseOrder.require_ssl,mapped,
+resource.mariadb_order.resource_pool,string,required,DatabaseOrder.project,mapped,Explicit placement takes precedence over client defaults.
+resource.mariadb_order.root_volume_size_gb,number,required,DatabaseOrder.root_volume_size,mapped,
+resource.mariadb_order.security_groups,set(string),optional,DatabaseOrder.security_groups,mapped,
+resource.mariadb_order.use_host_ssl,bool,"optional,computed",DatabaseOrder.use_host_ssl,mapped,SDK defaults to True. Set False explicitly to match the provider default.
+resource.mariadb_order.user_owns_database,bool,"optional,computed",DatabaseOrder.user_owns_database,mapped,
+resource.mongodb_order.admin_password_env,string,optional,MongoDBOrder.from_env(password_env=...),mapped,Defaults to MTN_CLOUD_MONGODB_PASSWORD in from_env(). Optional uppercase suffix. Direct constructor accepts the secret itself.
+resource.mongodb_order.admin_password_wo,string,"optional,sensitive,writeonly",MongoDBOrder.admin_password,mapped,SecretStr is excluded from dumps and repr. Used for creation only.
+resource.mongodb_order.admin_username,string,required,MongoDBOrder.admin_username,mapped,
+resource.mongodb_order.allow_forget,bool,"optional,computed",No SDK state removal step,terraform,Discarding a receipt leaves service ownership and billing unchanged.
+resource.mongodb_order.allowed_cidrs,set(string),required,MongoDBOrder.allowed_cidrs,mapped,
+resource.mongodb_order.catalog_item_id,number,computed,CatalogReceipt.product_id,mapped,
+resource.mongodb_order.cloud_id,number,optional,MongoDBOrder.cloud_id,mapped,Explicit placement takes precedence over client defaults.
+resource.mongodb_order.creation_execution_id,number,computed,CatalogReceipt.creation_execution_id,mapped,First execution observed on the original receipt. Pass execution_id to pin a separately saved reference.
+resource.mongodb_order.creation_instance_id,number,computed,CatalogReceipt.creation_instance_id,mapped,Pinned by catalog_orders.verify_vm on the original receipt only.
+resource.mongodb_order.delete_instance_id,number,optional,catalog_orders.delete_vm(confirm_instance_id=...),mapped,"Requires the original receipt object, verified execution and VM in the creating session."
+resource.mongodb_order.execution_status,string,computed,CatalogOrder.execution.status,mapped,May be absent before a workflow is visible.
+resource.mongodb_order.group,string,optional,MongoDBOrder.group,mapped,Explicit placement takes precedence over client defaults.
+resource.mongodb_order.id,string,computed,CatalogReceipt.id,mapped,Inventory ID is a Python integer.
+resource.mongodb_order.instance_id,number,computed,catalog_orders.verify_vm() → AppMember.id,derived,Returns the verified running VM. Missing evidence raises an error.
+resource.mongodb_order.name,string,required,MongoDBOrder.name,mapped,
+resource.mongodb_order.network_id,number,required,MongoDBOrder.network_id,mapped,
+resource.mongodb_order.order_status,string,computed,CatalogOrder.status,mapped,
+resource.mongodb_order.plan,string,required,MongoDBOrder.plan,mapped,
+resource.mongodb_order.provisioning_status,string,computed,DatabaseService.provisioning_status,mapped,Use catalog_orders.database_service to verify delivery. Invalid identity evidence raises an error.
+resource.mongodb_order.resource_pool,string,required,MongoDBOrder.project,mapped,Explicit placement takes precedence over client defaults.
+resource.mongodb_order.root_volume_size_gb,number,required,MongoDBOrder.root_volume_size,mapped,
+resource.mongodb_order.security_groups,set(string),optional,MongoDBOrder.security_groups,mapped,
+resource.mongodb_order.version,string,required,MongoDBOrder.version,mapped,
+resource.monitoring_alert.all_checks,bool,"optional,computed","monitoring_alerts.create(all_checks=...), monitoring_alerts.update(all_checks=...)",mapped,Choose either all checks or explicit membership.
+resource.monitoring_alert.app_ids,set(number),optional,"monitoring_alerts.create(app_ids=...), monitoring_alerts.update(app_ids=...)",mapped,Supply unique IDs. Use [] to clear this membership.
+resource.monitoring_alert.check_ids,set(number),optional,"monitoring_alerts.create(check_ids=...), monitoring_alerts.update(check_ids=...)",mapped,Supply unique IDs. Use [] to clear this membership.
+resource.monitoring_alert.contact_ids,set(number),optional,"monitoring_alerts.create(contact_ids=...), monitoring_alerts.update(contact_ids=...)",mapped,Supply unique IDs. Use [] to clear this membership.
+resource.monitoring_alert.group_ids,set(number),optional,"monitoring_alerts.create(group_ids=...), monitoring_alerts.update(group_ids=...)",mapped,Supply unique IDs. Use [] to clear this membership.
+resource.monitoring_alert.id,string,computed,MonitoringAlert.id,mapped,
+resource.monitoring_alert.min_severity,string,"optional,computed","monitoring_alerts.create(min_severity=...), monitoring_alerts.update(min_severity=...)",mapped,
+resource.monitoring_alert.name,string,required,"monitoring_alerts.create(name=...), monitoring_alerts.update(name=...)",mapped,
+resource.monitoring_check.active,bool,"optional,computed","monitoring_checks.create(active=...), monitoring_checks.update(active=...)",mapped,Defaults to False in the SDK.
+resource.monitoring_check.check_interval,number,"optional,computed","monitoring_checks.create(check_interval=...), monitoring_checks.update(check_interval=...)",mapped,"Milliseconds, minimum 60000."
+resource.monitoring_check.check_type,string,required,monitoring_checks.create(check_type=...),mapped,Create a new check to change its type.
+resource.monitoring_check.config,string,optional,"monitoring_checks.create(config=...), monitoring_checks.update(config=...)",mapped,Pass a Python dictionary. Read results omit configuration values.
+resource.monitoring_check.description,string,"optional,computed","monitoring_checks.create(description=...), monitoring_checks.update(description=...)",mapped,
+resource.monitoring_check.id,string,computed,MonitoringCheck.id,mapped,
+resource.monitoring_check.in_uptime,bool,"optional,computed","monitoring_checks.create(in_uptime=...), monitoring_checks.update(in_uptime=...)",mapped,Defaults to False in the SDK.
+resource.monitoring_check.name,string,required,"monitoring_checks.create(name=...), monitoring_checks.update(name=...)",mapped,
+resource.monitoring_check.severity,string,"optional,computed","monitoring_checks.create(severity=...), monitoring_checks.update(severity=...)",mapped,
+resource.monitoring_group.active,bool,"optional,computed","monitoring_groups.create(active=...), monitoring_groups.update(active=...)",mapped,Defaults to False in the SDK.
+resource.monitoring_group.check_ids,set(number),optional,"monitoring_groups.create(check_ids=...), monitoring_groups.update(check_ids=...)",mapped,Supply unique check IDs. Use [] to clear the group.
+resource.monitoring_group.description,string,"optional,computed","monitoring_groups.create(description=...), monitoring_groups.update(description=...)",mapped,
+resource.monitoring_group.id,string,computed,MonitoringGroup.id,mapped,
+resource.monitoring_group.in_uptime,bool,"optional,computed","monitoring_groups.create(in_uptime=...), monitoring_groups.update(in_uptime=...)",mapped,Defaults to False in the SDK.
+resource.monitoring_group.min_happy,number,"optional,computed","monitoring_groups.create(min_happy=...), monitoring_groups.update(min_happy=...)",mapped,
+resource.monitoring_group.name,string,required,"monitoring_groups.create(name=...), monitoring_groups.update(name=...)",mapped,
+resource.monitoring_group.severity,string,"optional,computed","monitoring_groups.create(severity=...), monitoring_groups.update(severity=...)",mapped,
+resource.mos_bucket.endpoint,string,computed,MOSAccess.endpoint,mapped,
+resource.mos_bucket.id,string,computed,MOSSession.bucket_exists(bucket),derived,Bucket name identifies the bucket on a verified owner and endpoint.
+resource.mos_bucket.name,string,required,MOSSession.create_bucket(bucket=...),mapped,
+resource.mos_bucket.owner_fingerprint,string,computed,MOSAccess.owner_sha256,mapped,
+resource.mos_object.bucket,string,required,MOSSession.upload_file(bucket=...),mapped,
+resource.mos_object.endpoint,string,computed,MOSObject.endpoint,mapped,
+resource.mos_object.etag,string,computed,MOSObject.etag,mapped,
+resource.mos_object.exclusive_writer,bool,optional,MOSSession.upload_file(exclusive_writer=...),mapped,Updating or deleting needs a prior MOSObject and exclusive_writer=True. Serialize writers outside the SDK.
+resource.mos_object.id,string,computed,"MOSObject.bucket + ""/"" + MOSObject.key",derived,Keep the receipt to detect changes before writing.
+resource.mos_object.key,string,required,MOSSession.upload_file(key=...),mapped,
+resource.mos_object.owner_fingerprint,string,computed,MOSObject.owner_sha256,mapped,
+resource.mos_object.sha256,string,required,MOSSession.upload_file(sha256=...),mapped,Pass the expected lowercase digest. The stored object is downloaded and checked.
+resource.mos_object.source,string,required,MOSSession.upload_file(source=...),mapped,
+resource.mysql_order.allow_forget,bool,"optional,computed",No SDK state removal step,terraform,Discarding a receipt leaves service ownership and billing unchanged.
+resource.mysql_order.allowed_cidrs,set(string),required,DatabaseOrder.allowed_cidrs,mapped,
+resource.mysql_order.auto_security_updates,bool,"optional,computed",DatabaseOrder.auto_security_updates,mapped,SDK defaults to True. Set False explicitly to match the provider default.
+resource.mysql_order.catalog_item_id,number,computed,CatalogReceipt.product_id,mapped,
+resource.mysql_order.cloud_id,number,optional,DatabaseOrder.cloud_id,mapped,Explicit placement takes precedence over client defaults.
+resource.mysql_order.creation_execution_id,number,computed,CatalogReceipt.creation_execution_id,mapped,First execution observed on the original receipt. Pass execution_id to pin a separately saved reference.
+resource.mysql_order.creation_instance_id,number,computed,CatalogReceipt.creation_instance_id,mapped,Pinned by catalog_orders.verify_vm on the original receipt only.
+resource.mysql_order.data_volume_sizes_gb,list(number),optional,DatabaseOrder.data_volumes,mapped,
+resource.mysql_order.database_name,string,optional,DatabaseOrder.database_name,mapped,
+resource.mysql_order.database_password_env,string,optional,DatabaseOrder.from_env(password_env=...),mapped,Defaults to MTN_CLOUD_MYSQL_PASSWORD in from_env(). Optional uppercase suffix. Direct constructor accepts the secret itself.
+resource.mysql_order.database_password_wo,string,"optional,sensitive,writeonly",DatabaseOrder.database_password,mapped,SecretStr is excluded from dumps and repr. Used for creation only.
+resource.mysql_order.database_user,string,optional,DatabaseOrder.database_user,mapped,
+resource.mysql_order.delete_instance_id,number,optional,catalog_orders.delete_vm(confirm_instance_id=...),mapped,"Requires the original receipt object, verified execution and VM in the creating session."
+resource.mysql_order.execution_status,string,computed,CatalogOrder.execution.status,mapped,May be absent before a workflow is visible.
+resource.mysql_order.group,string,optional,DatabaseOrder.group,mapped,Explicit placement takes precedence over client defaults.
+resource.mysql_order.id,string,computed,CatalogReceipt.id,mapped,Inventory ID is a Python integer.
+resource.mysql_order.instance_id,number,computed,catalog_orders.verify_vm() → AppMember.id,derived,Returns the verified running VM. Missing evidence raises an error.
+resource.mysql_order.mysql_version,string,required,DatabaseOrder.version,mapped,"Select engine=""mysql""."
+resource.mysql_order.name,string,required,DatabaseOrder.name,mapped,
+resource.mysql_order.network_id,number,required,DatabaseOrder.network_id,mapped,
+resource.mysql_order.order_status,string,computed,CatalogOrder.status,mapped,
+resource.mysql_order.password_expiry_days,number,optional,DatabaseOrder.password_expiry_days,mapped,
+resource.mysql_order.plan,string,required,DatabaseOrder.plan,mapped,
+resource.mysql_order.provisioning_status,string,computed,DatabaseService.provisioning_status,mapped,Use catalog_orders.database_service to verify delivery. Invalid identity evidence raises an error.
+resource.mysql_order.require_ssl,bool,"optional,computed",DatabaseOrder.require_ssl,mapped,
+resource.mysql_order.resource_pool,string,required,DatabaseOrder.project,mapped,Explicit placement takes precedence over client defaults.
+resource.mysql_order.root_volume_size_gb,number,required,DatabaseOrder.root_volume_size,mapped,
+resource.mysql_order.security_groups,set(string),optional,DatabaseOrder.security_groups,mapped,
+resource.mysql_order.use_host_ssl,bool,"optional,computed",DatabaseOrder.use_host_ssl,mapped,SDK defaults to True. Set False explicitly to match the provider default.
+resource.mysql_order.user_owns_database,bool,"optional,computed",DatabaseOrder.user_owns_database,mapped,
+resource.network.active,bool,"optional,computed","networks.provision(active=...), networks.update(active=...)",mapped,
+resource.network.allow_static_override,bool,"optional,computed","networks.provision(allow_static_override=...), networks.update(allow_static_override=...)",mapped,
+resource.network.assign_public_ip,bool,"optional,computed","networks.provision(assign_public_ip=...), networks.update(assign_public_ip=...)",mapped,
+resource.network.cidr,string,optional,"networks.provision(cidr=...), networks.update(cidr=...)",mapped,
+resource.network.cloud_id,number,computed,Network.cloud_id,mapped,Pass cloud_id explicitly for groups with multiple clouds.
+resource.network.code,string,computed,Network.code,mapped,
+resource.network.description,string,optional,"networks.provision(description=...), networks.update(description=...)",mapped,
+resource.network.dhcp_server,bool,"optional,computed","networks.provision(dhcp_server=...), networks.update(dhcp_server=...)",mapped,
+resource.network.dns_primary,string,optional,"networks.provision(dns_primary=...), networks.update(dns_primary=...)",mapped,
+resource.network.dns_secondary,string,optional,"networks.provision(dns_secondary=...), networks.update(dns_secondary=...)",mapped,
+resource.network.gateway,string,optional,"networks.provision(gateway=...), networks.update(gateway=...)",mapped,
+resource.network.group,string,"optional,computed",networks.provision(group=...),mapped,
+resource.network.group_id,number,computed,Network.group_id,mapped,
+resource.network.id,string,computed,Network.id,mapped,
+resource.network.labels,list(string),optional,"networks.provision(labels=...), networks.update(labels=...)",mapped,
+resource.network.labels_all,list(string),computed,Network.effective_labels,derived,Observed merged labels exclude reserved peering markers.
+resource.network.name,string,required,"networks.provision(name=...), networks.update(name=...)",mapped,
+resource.network.resource_pool,string,"optional,computed",networks.provision(resource_pool=...),mapped,
+resource.network.resource_pool_id,number,computed,Network.resource_pool_id,mapped,
+resource.network.status,string,computed,Network.status,mapped,
+resource.network.type,string,"optional,computed",networks.provision(type=...),mapped,
+resource.network.type_id,number,computed,Network.type_id,mapped,
+resource.network.visibility,string,"optional,computed","networks.provision(visibility=...), networks.update(visibility=...)",mapped,
+resource.network.vlan_id,number,optional,"networks.provision(vlan_id=...), networks.update(vlan_id=...)",mapped,
+resource.network.timeouts,block,optional,"networks.provision(), get(), update(), delete()",derived,Pass timeout in seconds per operation.
+resource.network.timeouts.create,string,optional,networks.provision(timeout=...),mapped,Timeout bounds readiness polling in seconds.
+resource.network.timeouts.delete,string,optional,networks.delete(timeout=...),mapped,Use wait=True. Timeout bounds removal polling in seconds.
+resource.network.timeouts.read,string,optional,networks.get(timeout=...),mapped,HTTP timeout in seconds.
+resource.network.timeouts.update,string,optional,networks.update(timeout=...),mapped,HTTP timeout in seconds for the write and optional follow-up read.
+resource.network_domain.active,bool,"optional,computed","network_domains.create(active=...), network_domains.update(active=...)",mapped,
+resource.network_domain.description,string,"optional,computed","network_domains.create(description=...), network_domains.update(description=...)",mapped,
+resource.network_domain.domain_controller,bool,"optional,computed","network_domains.create(domain_controller=...), network_domains.update(domain_controller=...)",mapped,
+resource.network_domain.domain_password,string,"optional,sensitive","network_domains.create(domain_password=...), network_domains.update(domain_password=...)",mapped,
+resource.network_domain.domain_username,string,optional,"network_domains.create(domain_username=...), network_domains.update(domain_username=...)",mapped,
+resource.network_domain.fqdn,string,"optional,computed","network_domains.create(fqdn=...), network_domains.update(fqdn=...)",mapped,
+resource.network_domain.id,string,computed,NetworkDomain.id,mapped,
+resource.network_domain.name,string,required,"network_domains.create(name=...), network_domains.update(name=...)",mapped,
+resource.network_domain.public_zone,bool,"optional,computed","network_domains.create(public_zone=...), network_domains.update(public_zone=...)",mapped,
+resource.network_domain.visibility,string,"optional,computed","network_domains.create(visibility=...), network_domains.update(visibility=...)",mapped,
+resource.network_peering.design,string,"optional,computed",network_peerings.create(design=...),mapped,Topology is set on creation. Peering labels expose only membership.
+resource.network_peering.hub_router_id,number,optional,network_peerings.create(hub_router_id=...),mapped,
+resource.network_peering.id,string,computed,NetworkPeering.name,derived,The group name is its identity.
+resource.network_peering.name,string,required,"network_peerings.create(name=...), network_peerings.update(name=...)",mapped,
+resource.network_peering.router_ids,set(number),required,"network_peerings.create(router_ids=...), network_peerings.update(router_ids=...)",mapped,
+resource.postgresql_order.allow_forget,bool,"optional,computed",No SDK state removal step,terraform,Discarding a receipt leaves service ownership and billing unchanged.
+resource.postgresql_order.allowed_cidrs,set(string),required,DatabaseOrder.allowed_cidrs,mapped,
+resource.postgresql_order.auto_security_updates,bool,"optional,computed",DatabaseOrder.auto_security_updates,mapped,SDK defaults to True. Set False explicitly to match the provider default.
+resource.postgresql_order.catalog_item_id,number,computed,CatalogReceipt.product_id,mapped,
+resource.postgresql_order.cloud_id,number,optional,DatabaseOrder.cloud_id,mapped,Explicit placement takes precedence over client defaults.
+resource.postgresql_order.creation_execution_id,number,computed,CatalogReceipt.creation_execution_id,mapped,First execution observed on the original receipt. Pass execution_id to pin a separately saved reference.
+resource.postgresql_order.creation_instance_id,number,computed,CatalogReceipt.creation_instance_id,mapped,Pinned by catalog_orders.verify_vm on the original receipt only.
+resource.postgresql_order.data_volume_sizes_gb,list(number),optional,DatabaseOrder.data_volumes,mapped,
+resource.postgresql_order.database_name,string,optional,DatabaseOrder.database_name,mapped,
+resource.postgresql_order.database_password_env,string,optional,DatabaseOrder.from_env(password_env=...),mapped,Defaults to MTN_CLOUD_POSTGRESQL_PASSWORD in from_env(). Optional uppercase suffix. Direct constructor accepts the secret itself.
+resource.postgresql_order.database_password_wo,string,"optional,sensitive,writeonly",DatabaseOrder.database_password,mapped,SecretStr is excluded from dumps and repr. Used for creation only.
+resource.postgresql_order.database_user,string,optional,DatabaseOrder.database_user,mapped,
+resource.postgresql_order.delete_instance_id,number,optional,catalog_orders.delete_vm(confirm_instance_id=...),mapped,"Requires the original receipt object, verified execution and VM in the creating session."
+resource.postgresql_order.execution_status,string,computed,CatalogOrder.execution.status,mapped,May be absent before a workflow is visible.
+resource.postgresql_order.group,string,optional,DatabaseOrder.group,mapped,Explicit placement takes precedence over client defaults.
+resource.postgresql_order.id,string,computed,CatalogReceipt.id,mapped,Inventory ID is a Python integer.
+resource.postgresql_order.instance_id,number,computed,catalog_orders.verify_vm() → AppMember.id,derived,Returns the verified running VM. Missing evidence raises an error.
+resource.postgresql_order.name,string,required,DatabaseOrder.name,mapped,
+resource.postgresql_order.network_id,number,required,DatabaseOrder.network_id,mapped,
+resource.postgresql_order.order_status,string,computed,CatalogOrder.status,mapped,
+resource.postgresql_order.password_expiry_days,number,optional,DatabaseOrder.password_expiry_days,mapped,
+resource.postgresql_order.plan,string,required,DatabaseOrder.plan,mapped,
+resource.postgresql_order.postgresql_version,string,required,DatabaseOrder.version,mapped,"Select engine=""postgresql""."
+resource.postgresql_order.provisioning_status,string,computed,DatabaseService.provisioning_status,mapped,Use catalog_orders.database_service to verify delivery. Invalid identity evidence raises an error.
+resource.postgresql_order.require_ssl,bool,"optional,computed",DatabaseOrder.require_ssl,mapped,
+resource.postgresql_order.resource_pool,string,required,DatabaseOrder.project,mapped,Explicit placement takes precedence over client defaults.
+resource.postgresql_order.root_volume_size_gb,number,required,DatabaseOrder.root_volume_size,mapped,
+resource.postgresql_order.security_groups,set(string),optional,DatabaseOrder.security_groups,mapped,
+resource.postgresql_order.use_host_ssl,bool,"optional,computed",DatabaseOrder.use_host_ssl,mapped,SDK defaults to True. Set False explicitly to match the provider default.
+resource.postgresql_order.user_owns_database,bool,"optional,computed",DatabaseOrder.user_owns_database,mapped,
+resource.power_schedule.description,string,"optional,computed",PowerScheduleSettings.description,mapped,
+resource.power_schedule.enabled,bool,"optional,computed",PowerScheduleSettings.enabled,mapped,
+resource.power_schedule.hours,map(string),required,PowerScheduleSettings.hours,mapped,
+resource.power_schedule.id,string,computed,PowerSchedule.id,mapped,
+resource.power_schedule.name,string,required,PowerScheduleSettings.name,mapped,
+resource.power_schedule.stop_only,bool,"optional,computed",PowerScheduleSettings.stop_only,mapped,
+resource.power_schedule.timezone,string,required,PowerScheduleSettings.timezone,mapped,
+resource.rabbitmq_order.admin_password_env,string,optional,MessagingOrder.from_env(password_env=...),mapped,Defaults to MTN_CLOUD_RABBITMQ_PASSWORD in from_env(). Optional uppercase suffix. Direct constructor accepts the secret itself.
+resource.rabbitmq_order.admin_password_wo,string,"optional,sensitive,writeonly",MessagingOrder.admin_password,mapped,SecretStr is excluded from dumps and repr. Used for creation only.
+resource.rabbitmq_order.admin_username,string,required,MessagingOrder.admin_username,mapped,
+resource.rabbitmq_order.allow_forget,bool,"optional,computed",No SDK state removal step,terraform,Discarding a receipt leaves service ownership and billing unchanged.
+resource.rabbitmq_order.catalog_item_id,number,computed,CatalogReceipt.product_id,mapped,
+resource.rabbitmq_order.cloud_id,number,optional,MessagingOrder.cloud_id,mapped,Explicit placement takes precedence over client defaults.
+resource.rabbitmq_order.creation_execution_id,number,computed,CatalogReceipt.creation_execution_id,mapped,First execution observed on the original receipt. Pass execution_id to pin a separately saved reference.
+resource.rabbitmq_order.execution_status,string,computed,CatalogOrder.execution.status,mapped,May be absent before a workflow is visible.
+resource.rabbitmq_order.group,string,optional,MessagingOrder.group,mapped,Explicit placement takes precedence over client defaults.
+resource.rabbitmq_order.id,string,computed,CatalogReceipt.id,mapped,Inventory ID is a Python integer.
+resource.rabbitmq_order.name,string,required,MessagingOrder.name,mapped,
+resource.rabbitmq_order.network_id,number,required,MessagingOrder.network_id,mapped,
+resource.rabbitmq_order.order_status,string,computed,CatalogOrder.status,mapped,
+resource.rabbitmq_order.plan,string,required,MessagingOrder.plan,mapped,
+resource.rabbitmq_order.provisioning_status,string,computed,CatalogOrder.provisioning_status,mapped,Use catalog_orders.inspect. Execution completion alone leaves service readiness unverified.
+resource.rabbitmq_order.resource_pool,string,required,MessagingOrder.project,mapped,Explicit placement takes precedence over client defaults.
+resource.rabbitmq_order.root_volume_size_gb,number,required,MessagingOrder.root_volume_size,mapped,
+resource.rabbitmq_order.security_groups,set(string),optional,MessagingOrder.security_groups,mapped,
+resource.rabbitmq_order.version,string,required,MessagingOrder.version,mapped,"Select engine=""rabbitmq""."
+resource.role.description,string,"optional,computed","roles.create(description=...), roles.update(description=...)",mapped,
+resource.role.id,string,computed,UserRole.id,mapped,
+resource.role.multitenant,bool,"optional,computed","roles.create(multitenant=...), roles.update(multitenant=...)",mapped,
+resource.role.multitenant_locked,bool,"optional,computed","roles.create(multitenant_locked=...), roles.update(multitenant_locked=...)",mapped,
+resource.role.name,string,required,"roles.create(name=...), roles.update(name=...)",mapped,MTN calls the role name authority.
+resource.role.permission_set,string,optional,"roles.create(permission_set=...), roles.update(permission_set=...)",mapped,Pass a Python dictionary of MTN permission fields. Role identity fields are protected.
+resource.role.role_type,string,"optional,computed",roles.create(role_type=...),mapped,Create another role to change its type.
+resource.router.cloud_id,number,"optional,computed",routers.provision(cloud_id=...),mapped,
+resource.router.enabled,bool,"optional,computed","routers.provision(enabled=...), routers.update(enabled=...)",mapped,
+resource.router.external_ip,string,computed,Router.external_ip,mapped,
+resource.router.external_network_id,number,optional,"routers.provision(external_network_id=...), routers.update(external_network_id=...)",mapped,
+resource.router.group,string,"optional,computed",routers.provision(group=...),mapped,
+resource.router.id,string,computed,Router.id,mapped,
+resource.router.internal_subnet_ids,set(number),required,"routers.provision(internal_subnet_ids=...), routers.update(internal_subnet_ids=...)",mapped,
+resource.router.name,string,required,routers.provision(name=...),mapped,
+resource.router.resource_pool,string,"optional,computed",routers.provision(resource_pool=...),mapped,
+resource.router.status,string,computed,Router.status,mapped,
+resource.router.type,string,computed,Router.type.code,mapped,
+resource.scale_threshold.auto_downscale,bool,"optional,computed","scale_thresholds.create(auto_down=...), scale_thresholds.update(auto_down=...)",mapped,
+resource.scale_threshold.auto_upscale,bool,"optional,computed","scale_thresholds.create(auto_up=...), scale_thresholds.update(auto_up=...)",mapped,
+resource.scale_threshold.enable_cpu_threshold,bool,"optional,computed","scale_thresholds.create(cpu_enabled=...), scale_thresholds.update(cpu_enabled=...)",mapped,
+resource.scale_threshold.enable_disk_threshold,bool,"optional,computed","scale_thresholds.create(disk_enabled=...), scale_thresholds.update(disk_enabled=...)",mapped,
+resource.scale_threshold.enable_memory_threshold,bool,"optional,computed","scale_thresholds.create(memory_enabled=...), scale_thresholds.update(memory_enabled=...)",mapped,
+resource.scale_threshold.id,string,computed,ScaleThreshold.id,mapped,
+resource.scale_threshold.max_count,number,"optional,computed","scale_thresholds.create(max_count=...), scale_thresholds.update(max_count=...)",mapped,
+resource.scale_threshold.max_cpu_percentage,number,"optional,computed","scale_thresholds.create(max_cpu=...), scale_thresholds.update(max_cpu=...)",mapped,
+resource.scale_threshold.max_disk_percentage,number,"optional,computed","scale_thresholds.create(max_disk=...), scale_thresholds.update(max_disk=...)",mapped,
+resource.scale_threshold.max_memory_percentage,number,"optional,computed","scale_thresholds.create(max_memory=...), scale_thresholds.update(max_memory=...)",mapped,
+resource.scale_threshold.min_count,number,"optional,computed","scale_thresholds.create(min_count=...), scale_thresholds.update(min_count=...)",mapped,
+resource.scale_threshold.min_cpu_percentage,number,"optional,computed","scale_thresholds.create(min_cpu=...), scale_thresholds.update(min_cpu=...)",mapped,
+resource.scale_threshold.min_disk_percentage,number,"optional,computed","scale_thresholds.create(min_disk=...), scale_thresholds.update(min_disk=...)",mapped,
+resource.scale_threshold.min_memory_percentage,number,"optional,computed","scale_thresholds.create(min_memory=...), scale_thresholds.update(min_memory=...)",mapped,
+resource.scale_threshold.name,string,required,"scale_thresholds.create(name=...), scale_thresholds.update(name=...)",mapped,
+resource.scale_threshold.scale_increment,number,"optional,computed","scale_thresholds.create(scale_increment=...), scale_thresholds.update(scale_increment=...)",mapped,
+resource.security_group.active,bool,"optional,computed","security_groups.create(active=...), security_groups.update(active=...)",mapped,
+resource.security_group.description,string,optional,"security_groups.create(description=...), security_groups.update(description=...)",mapped,
+resource.security_group.enabled,bool,computed,SecurityGroup.enabled,mapped,
+resource.security_group.external_id,string,computed,SecurityGroup.verified_external_id,derived,Requires one available placement and matching cloud UUID.
+resource.security_group.id,string,computed,SecurityGroup.id,mapped,
+resource.security_group.name,string,required,"security_groups.create(name=...), security_groups.update(name=...)",mapped,
+resource.security_group_rule.cloud_rule_id,string,computed,CloudRule.external_id,mapped,Use security_groups.refresh_cloud_rule() to expand the prefix after synchronization.
+resource.security_group_rule.destination,string,"optional,computed",security_groups.create_rule(destination=...) / security_groups.create_cloud_rule(remote=...),mapped,For cloud rules use remote for the ingress source or egress destination.
+resource.security_group_rule.destination_port_range,string,"optional,computed",security_groups.create_cloud_rule(destination_port_range=...) / security_groups.create_rule(destination_port_range=...),mapped,
+resource.security_group_rule.destination_type,string,"optional,computed",security_groups.create_rule(destination_type=...) / security_groups.create_cloud_rule(remote=...),mapped,Cloud rules infer the remote type from a CIDR or security group UUID.
+resource.security_group_rule.direction,string,"optional,computed",security_groups.create_cloud_rule(direction=...) / security_groups.create_rule(direction=...),mapped,
+resource.security_group_rule.enabled,bool,"optional,computed",security_groups.create_cloud_rule() / security_groups.create_rule(enabled=False),mapped,Choose the catalog method for enabled rules or the console method for disabled records.
+resource.security_group_rule.ethertype,string,"optional,computed",security_groups.create_cloud_rule(ethertype=...) / security_groups.create_rule(ethertype=...),mapped,
+resource.security_group_rule.id,string,computed,CloudRule.id / SecurityGroupRule.id,mapped,"Catalog receipt for a cloud rule, numeric ID for a console rule."
+resource.security_group_rule.name,string,"optional,computed",security_groups.create_cloud_rule(name=...) / security_groups.create_rule(name=...),mapped,
+resource.security_group_rule.policy,string,"optional,computed",security_groups.create_rule(policy=...),mapped,Enabled cloud rules always accept.
+resource.security_group_rule.port_range,string,"optional,computed",security_groups.create_rule(port_range=...),mapped,Cloud rules allow the full source port range.
+resource.security_group_rule.priority,number,"optional,computed",security_groups.create_rule(priority=...),mapped,Priority applies only to console records.
+resource.security_group_rule.protocol,string,"optional,computed",security_groups.create_cloud_rule(protocol=...) / security_groups.create_rule(protocol=...),mapped,"Cloud rules support TCP, UDP and ICMP."
+resource.security_group_rule.security_group_id,string,required,security_groups.create_cloud_rule(security_group_id=...) / security_groups.create_rule(security_group_id=...),mapped,
+resource.security_group_rule.source,string,"optional,computed",security_groups.create_rule(source=...) / security_groups.create_cloud_rule(remote=...),mapped,For cloud rules use remote for the ingress source or egress destination.
+resource.security_group_rule.source_type,string,"optional,computed",security_groups.create_rule(source_type=...) / security_groups.create_cloud_rule(remote=...),mapped,Cloud rules infer the remote type from a CIDR or security group UUID.
+resource.ssl_certificate.certificate_pem,string,required,"ssl_certificates.create(certificate_pem=...), ssl_certificates.update(certificate_pem=...)",mapped,
+resource.ssl_certificate.chain_pem,string,optional,"ssl_certificates.create(chain_pem=...), ssl_certificates.update(chain_pem=...)",mapped,
+resource.ssl_certificate.domain_name,string,required,"ssl_certificates.create(domain_name=...), ssl_certificates.update(domain_name=...)",mapped,
+resource.ssl_certificate.id,string,computed,SSLCertificate.id,mapped,
+resource.ssl_certificate.name,string,required,"ssl_certificates.create(name=...), ssl_certificates.update(name=...)",mapped,
+resource.ssl_certificate.private_key_env,string,required,"ssl_certificates.create(private_key_env=...), ssl_certificates.update(private_key_env=...)",mapped,
+resource.storage_bucket.access_key,string,"optional,sensitive",storage_buckets.create_s3(access_key=...),mapped,
+resource.storage_bucket.access_key_wo,string,"optional,sensitive,writeonly",storage_buckets.create_s3(access_key=...),mapped,Creation input. For explicit rotation supply the complete config to storage_buckets.update(). Registration reads omit credentials.
+resource.storage_bucket.access_key_wo_version,number,optional,storage_buckets.update(config=...),terraform,State change counter. The caller initiates credential rotation.
+resource.storage_bucket.bucket_name,string,required,storage_buckets.create_s3(bucket_name=...),mapped,
+resource.storage_bucket.copy_to_store,bool,"optional,computed",storage_buckets.create_s3(copy_to_store=...),mapped,
+resource.storage_bucket.create_bucket,bool,"optional,computed",storage_buckets.create_s3(create_bucket=...),mapped,
+resource.storage_bucket.default_backup_target,bool,"optional,computed",storage_buckets.create_s3(default_backup_target=...),mapped,
+resource.storage_bucket.default_deployment_target,bool,"optional,computed",storage_buckets.create_s3(default_deployment_target=...),mapped,
+resource.storage_bucket.default_virtual_image_target,bool,"optional,computed",storage_buckets.create_s3(default_virtual_image_target=...),mapped,
+resource.storage_bucket.endpoint,string,required,storage_buckets.create_s3(endpoint=...),mapped,
+resource.storage_bucket.id,string,computed,StorageBucket.id,mapped,
+resource.storage_bucket.name,string,required,storage_buckets.create_s3(name=...),mapped,
+resource.storage_bucket.retention_policy_days,number,"optional,computed",storage_buckets.create_s3(retention_policy_days=...),mapped,
+resource.storage_bucket.retention_policy_type,string,"optional,computed",storage_buckets.create_s3(retention_policy_type=...),mapped,
+resource.storage_bucket.retention_provider,string,"optional,computed",storage_buckets.create_s3(retention_provider=...),mapped,
+resource.storage_bucket.secret_key,string,"optional,sensitive",storage_buckets.create_s3(secret_key=...),mapped,
+resource.storage_bucket.secret_key_wo,string,"optional,sensitive,writeonly",storage_buckets.create_s3(secret_key=...),mapped,Creation input. For explicit rotation supply the complete config to storage_buckets.update(). Registration reads omit credentials.
+resource.storage_bucket.secret_key_wo_version,number,optional,storage_buckets.update(config=...),terraform,State change counter. The caller initiates credential rotation.
+resource.storage_bucket.storage_server,number,optional,storage_buckets.create_s3(storage_server=...),mapped,
+resource.task.allow_custom_config,bool,"optional,computed","tasks.create(allow_custom_config=...), tasks.update(allow_custom_config=...)",mapped,
+resource.task.attributes,string,optional,"tasks.create(attributes=...), tasks.update(attributes=...)",mapped,Supply a Python dictionary for write_attributes tasks.
+resource.task.code,string,"optional,computed","tasks.create(code=...), tasks.update(code=...)",mapped,
+resource.task.content,string,optional,"tasks.create(content=...), tasks.update(content=...)",mapped,Inline script or template for source_type='local'. Task reads omit source content.
+resource.task.content_path,string,optional,"tasks.create(content_path=...), tasks.update(content_path=...)",mapped,
+resource.task.content_ref,string,optional,"tasks.create(content_ref=...), tasks.update(content_ref=...)",mapped,
+resource.task.continue_on_error,bool,"optional,computed","tasks.create(continue_on_error=...), tasks.update(continue_on_error=...)",mapped,
+resource.task.credential_id,number,optional,"tasks.create(credential_id=...), tasks.update(credential_id=...)",mapped,Use a stored credential or inline authentication.
+resource.task.elevated,bool,optional,"tasks.create(elevated=...), tasks.update(elevated=...)",mapped,
+resource.task.email_address,string,optional,"tasks.create(email_address=...), tasks.update(email_address=...)",mapped,
+resource.task.execute_target,string,"optional,computed","tasks.create(execute_target=...), tasks.update(execute_target=...)",mapped,
+resource.task.git_id,number,optional,"tasks.create(git_id=...), tasks.update(git_id=...)",mapped,
+resource.task.git_ref,string,optional,"tasks.create(git_ref=...), tasks.update(git_ref=...)",mapped,
+resource.task.host,string,optional,"tasks.create(host=...), tasks.update(host=...)",mapped,
+resource.task.id,string,computed,Task.id,mapped,
+resource.task.labels,list(string),optional,"tasks.create(labels=...), tasks.update(labels=...)",mapped,Merged with default_labels on creation and when explicitly updating labels.
+resource.task.labels_all,list(string),computed,MTNCloudConfig.effective_labels(labels),derived,"Default labels first, then resource labels, with duplicates removed."
+resource.task.name,string,required,"tasks.create(name=...), tasks.update(name=...)",mapped,
+resource.task.operational_workflow_id,number,optional,"tasks.create(operational_workflow_id=...), tasks.update(operational_workflow_id=...)",mapped,Nested tasks resolve the eligible workflow ID and name together.
+resource.task.operational_workflow_name,string,optional,"tasks.create(operational_workflow_name=...), tasks.update(operational_workflow_name=...)",mapped,Nested tasks resolve the eligible workflow ID and name together.
+resource.task.options,string,optional,"tasks.create(options=...), tasks.update(options=...)",mapped,
+resource.task.password,string,"optional,sensitive","tasks.create(password=...), tasks.update(password=...)",mapped,Remote shell or PowerShell authentication. Pass plaintext or SecretStr.
+resource.task.password_wo,string,"optional,sensitive,writeonly","tasks.create(password=...), tasks.update(password=...)",mapped,Write-only input. Accepts SecretStr and does not persist a Terraform state file.
+resource.task.password_wo_version,number,optional,tasks.update(...),terraform,Terraform uses this counter to detect secret changes. Call update with the new value directly.
+resource.task.playbook,string,optional,"tasks.create(playbook=...), tasks.update(playbook=...)",mapped,
+resource.task.port,string,optional,"tasks.create(port=...), tasks.update(port=...)",mapped,
+resource.task.python_additional_packages,string,optional,"tasks.create(python_additional_packages=...), tasks.update(python_additional_packages=...)",mapped,
+resource.task.python_args,string,optional,"tasks.create(python_args=...), tasks.update(python_args=...)",mapped,
+resource.task.python_binary,string,optional,"tasks.create(python_binary=...), tasks.update(python_binary=...)",mapped,
+resource.task.repository_id,number,optional,"tasks.create(repository_id=...), tasks.update(repository_id=...)",mapped,
+resource.task.result_type,string,optional,"tasks.create(result_type=...), tasks.update(result_type=...)",mapped,
+resource.task.retry_count,number,"optional,computed","tasks.create(retry_count=...), tasks.update(retry_count=...)",mapped,
+resource.task.retry_delay_seconds,number,"optional,computed","tasks.create(retry_delay_seconds=...), tasks.update(retry_delay_seconds=...)",mapped,
+resource.task.retryable,bool,"optional,computed","tasks.create(retryable=...), tasks.update(retryable=...)",mapped,
+resource.task.skip_tags,string,optional,"tasks.create(skip_tags=...), tasks.update(skip_tags=...)",mapped,
+resource.task.skip_wrapped_template,bool,optional,"tasks.create(skip_wrapped_template=...), tasks.update(skip_wrapped_template=...)",mapped,
+resource.task.source_type,string,optional,"tasks.create(source_type=...), tasks.update(source_type=...)",mapped,
+resource.task.subject,string,optional,"tasks.create(subject=...), tasks.update(subject=...)",mapped,
+resource.task.sudo,bool,optional,"tasks.create(sudo=...), tasks.update(sudo=...)",mapped,
+resource.task.tags,string,optional,"tasks.create(tags=...), tasks.update(tags=...)",mapped,
+resource.task.type,string,required,tasks.create(task_type=...),mapped,Use a new task for a different type.
+resource.task.username,string,optional,"tasks.create(username=...), tasks.update(username=...)",mapped,
+resource.task.visibility,string,"optional,computed","tasks.create(visibility=...), tasks.update(visibility=...)",mapped,
+resource.user.email,string,required,"users.create(email=...), users.update(email=...)",mapped,
+resource.user.first_name,string,"optional,computed","users.create(first_name=...), users.update(first_name=...)",mapped,
+resource.user.id,string,computed,User.id,mapped,
+resource.user.last_name,string,"optional,computed","users.create(last_name=...), users.update(last_name=...)",mapped,
+resource.user.linux_keypair_id,number,optional,"users.create(linux_key_pair_id=...), users.update(linux_key_pair_id=...)",mapped,
+resource.user.linux_password,string,"optional,sensitive","users.create(linux_password=...), users.update(linux_password=...)",mapped,Accepts SecretStr. No plaintext value is included in the response model.
+resource.user.linux_password_wo,string,"optional,sensitive,writeonly","users.create(linux_password=...), users.update(linux_password=...)",mapped,Write-only input. Accepts SecretStr and does not persist a Terraform state file.
+resource.user.linux_password_wo_version,number,optional,users.update(...),terraform,Terraform uses this counter to detect secret changes. Call update with the new value directly.
+resource.user.linux_username,string,optional,"users.create(linux_username=...), users.update(linux_username=...)",mapped,
+resource.user.password,string,"optional,sensitive","users.create(password=...), users.update(password=...)",mapped,Pass the login password on creation and when rotating it.
+resource.user.password_expired,bool,optional,"users.create(password_expired=...), users.update(password_expired=...)",mapped,
+resource.user.password_wo,string,"optional,sensitive,writeonly","users.create(password=...), users.update(password=...)",mapped,Write-only input. Accepts SecretStr and does not persist a Terraform state file.
+resource.user.password_wo_version,number,optional,users.update(...),terraform,Terraform uses this counter to detect secret changes. Call update with the new value directly.
+resource.user.receive_notifications,bool,"optional,computed","users.create(receive_notifications=...), users.update(receive_notifications=...)",mapped,
+resource.user.role_ids,list(number),required,"users.create(role_ids=...), users.update(role_ids=...)",mapped,An explicit list replaces all role assignments.
+resource.user.username,string,required,"users.create(username=...), users.update(username=...)",mapped,
+resource.user.windows_password,string,"optional,sensitive","users.create(windows_password=...), users.update(windows_password=...)",mapped,Accepts SecretStr. No plaintext value is included in the response model.
+resource.user.windows_password_wo,string,"optional,sensitive,writeonly","users.create(windows_password=...), users.update(windows_password=...)",mapped,Write-only input. Accepts SecretStr and does not persist a Terraform state file.
+resource.user.windows_password_wo_version,number,optional,users.update(...),terraform,Terraform uses this counter to detect secret changes. Call update with the new value directly.
+resource.user.windows_username,string,optional,"users.create(windows_username=...), users.update(windows_username=...)",mapped,
+resource.user_group.description,string,"optional,computed","user_groups.create(description=...), user_groups.update(description=...)",mapped,
+resource.user_group.id,string,computed,UserGroup.id,mapped,
+resource.user_group.name,string,required,"user_groups.create(name=...), user_groups.update(name=...)",mapped,
+resource.user_group.server_group,string,"optional,computed","user_groups.create(server_group=...), user_groups.update(server_group=...)",mapped,
+resource.user_group.sudo_access,bool,"optional,computed","user_groups.create(sudo_access=...), user_groups.update(sudo_access=...)",mapped,
+resource.user_group.user_ids,list(number),"optional,computed","user_groups.create(user_ids=...), user_groups.update(user_ids=...)",mapped,An explicit list replaces membership. Omit the list to leave it unchanged on update.
+resource.volume.delete_volume_id,number,optional,volumes.delete(delete_volume_id=...),mapped,"Confirm the ID of the previously observed disk. UUID, size and attachment checks still apply."
+resource.volume.encrypted,bool,computed,StorageVolume.encrypted,mapped,
+resource.volume.id,string,computed,StorageVolume.id,mapped,
+resource.volume.name,string,required,volumes.create(name=...),mapped,
+resource.volume.size_gib,number,required,volumes.create(size_gb=...),mapped,Whole GiB. Use volumes.grow(size_gb=...) for expansion.
+resource.volume.status,string,computed,StorageVolume.status,mapped,
+resource.volume.storage_group_id,number,optional,volumes.create(storage_group_id=...),mapped,
+resource.volume.storage_server_id,number,required,volumes.create(storage_server_id=...),mapped,
+resource.volume.type_code,string,required,volumes.create(type_code=...),mapped,
+resource.volume.uuid,string,computed,StorageVolume.uuid,mapped,
+resource.volume_attachment.id,string,computed,"(server_id, StorageVolume.id)",derived,Retain both identifiers and pass the observed volume object to attach or detach.
+resource.volume_attachment.server_id,number,required,volumes.attach(server_id=...),mapped,Use the compute server ID. The same argument is required by detach.
+resource.volume_attachment.volume_id,number,required,StorageVolume.id,mapped,
+resource.volume_attachment.volume_uuid,string,computed,StorageVolume.uuid,mapped,
+resource.wiki_page.category,string,"optional,computed","wiki_pages.create(category=...), wiki_pages.update(category=...)",mapped,
+resource.wiki_page.content,string,optional,"wiki_pages.create(content=...), wiki_pages.update(content=...)",mapped,Accepts Markdown and removes one trailing newline.
+resource.wiki_page.id,string,computed,WikiPage.id,mapped,
+resource.wiki_page.name,string,required,"wiki_pages.create(name=...), wiki_pages.update(name=...)",mapped,
+resource.workflow.allow_custom_config,bool,"optional,computed","workflows.create(allow_custom_config=...), workflows.update(allow_custom_config=...)",mapped,
+resource.workflow.description,string,"optional,computed","workflows.create(description=...), workflows.update(description=...)",mapped,
+resource.workflow.id,string,computed,Workflow.id,mapped,
+resource.workflow.labels,list(string),optional,"workflows.create(labels=...), workflows.update(labels=...)",mapped,Merged with default_labels on creation and when explicitly updating labels.
+resource.workflow.labels_all,list(string),computed,MTNCloudConfig.effective_labels(labels),derived,"Default labels first, then resource labels, with duplicates removed."
+resource.workflow.name,string,required,"workflows.create(name=...), workflows.update(name=...)",mapped,
+resource.workflow.platform,string,"optional,computed","workflows.create(platform=...), workflows.update(platform=...)",mapped,
+resource.workflow.type,string,required,workflows.create(workflow_type=...),mapped,Use a new workflow for a different type.
+resource.workflow.visibility,string,"optional,computed","workflows.create(visibility=...), workflows.update(visibility=...)",mapped,
+resource.workflow.task,block,optional,"workflows.create(tasks=...), workflows.update(tasks=...)",mapped,Pass WorkflowTask objects in execution order. Supplying tasks on update replaces the sequence.
+resource.workflow.task.phase,string,required,WorkflowTask.phase,mapped,Pass each step in workflows.create(tasks=...) or workflows.update(tasks=...).
+resource.workflow.task.task_id,number,required,WorkflowTask.task_id,mapped,Pass each step in workflows.create(tasks=...) or workflows.update(tasks=...).
+data.access_review.complete,bool,computed,AccessReview.complete,derived,Completeness describes evidence coverage. Inspect findings separately.
+data.access_review.conflicts,list(string),computed,AccessReview.conflicts,derived,Sorted findings from the access policy. Check these even when the review is complete.
+data.access_review.coverage,string,computed,AccessReview.coverage,derived,Includes the expected roster when supplied. Otherwise the review covers visible users.
+data.access_review.evidence_sha256,string,computed,AccessReview.evidence_sha256,derived,"Includes tenant, normalized policy, role assignments and selected grants."
+data.access_review.expected_user_ids,set(number),optional,audits.access(expected_user_ids=...),mapped,Supply a nonempty independent roster or omit it.
+data.access_review.forbidden_feature_pairs,set(object),optional,audits.access(forbidden_feature_pairs=...),mapped,"Sequence of (FeatureGrant, FeatureGrant) pairs with distinct feature codes."
+data.access_review.forbidden_feature_pairs.first,object,required,FeatureGrant,mapped,First grant in the pair passed to audits.access(forbidden_feature_pairs=...).
+data.access_review.forbidden_feature_pairs.first.access,string,required,FeatureGrant.access,mapped,First grant in the pair passed to audits.access(forbidden_feature_pairs=...).
+data.access_review.forbidden_feature_pairs.first.code,string,required,FeatureGrant.code,mapped,First grant in the pair passed to audits.access(forbidden_feature_pairs=...).
+data.access_review.forbidden_feature_pairs.second,object,required,FeatureGrant,mapped,Second grant in the pair passed to audits.access(forbidden_feature_pairs=...).
+data.access_review.forbidden_feature_pairs.second.access,string,required,FeatureGrant.access,mapped,Second grant in the pair passed to audits.access(forbidden_feature_pairs=...).
+data.access_review.forbidden_feature_pairs.second.code,string,required,FeatureGrant.code,mapped,Second grant in the pair passed to audits.access(forbidden_feature_pairs=...).
+data.access_review.incompatible_role_pairs,set(object),optional,audits.access(incompatible_role_pairs=...),mapped,"Sequence of (role_id, role_id) pairs with distinct IDs."
+data.access_review.incompatible_role_pairs.role_a,number,required,incompatible_role_pairs[i][0],mapped,First role ID in the pair passed to audits.access().
+data.access_review.incompatible_role_pairs.role_b,number,required,incompatible_role_pairs[i][1],mapped,Second role ID in the pair passed to audits.access().
+data.access_review.require_effective_permissions,bool,optional,audits.access(require_effective_permissions=...),mapped,
+data.access_review.role_ids,list(number),computed,AccessReview.role_ids,mapped,
+data.access_review.tenant_id,number,required,audits.access(tenant_id=...),mapped,
+data.access_review.unresolved,list(string),computed,AccessReview.unresolved,derived,"Sorted reasons that a role assignment, user or grant could not be evaluated."
+data.access_review.users,list(object),computed,AccessReview.users,mapped,"All visible users, including disabled accounts and users outside the independent roster."
+data.access_review.users.enabled,bool,computed,AccessReviewUser.enabled,mapped,
+data.access_review.users.feature_access,map(string),computed,AccessReviewUser.feature_access,mapped,
+data.access_review.users.role_ids,list(number),computed,AccessReviewUser.role_ids,mapped,
+data.access_review.users.user_id,number,computed,AccessReviewUser.user_id,mapped,
+data.app.added_instance_ids,set(number),computed,AppObservation.added,mapped,
+data.app.execution_id,number,"optional,computed",apps.observe(execution_id=...),mapped,
+data.app.expected_instance_ids,set(number),optional,apps.observe(expected_ids=...),mapped,
+data.app.id,number,"optional,computed",apps.observe(app_id=...),mapped,
+data.app.members,list(object),computed,AppObservation.members,mapped,
+data.app.members.instance_id,number,computed,AppMember.id,mapped,
+data.app.members.network_id,number,computed,AppMember.network_id,mapped,
+data.app.members.status,string,computed,AppMember.status,mapped,
+data.app.members.tier,string,computed,AppMember.tier,mapped,
+data.app.missing_instance_ids,set(number),computed,AppObservation.missing,mapped,
+data.app.name,string,computed,AppObservation.name,mapped,
+data.app.network_id,number,optional,apps.observe(network_id=...),mapped,
+data.app.order_id,number,optional,apps.observe(order_id=...),mapped,
+data.app.provisioning_status,string,computed,AppObservation.delivery,mapped,
+data.app.status,string,computed,AppObservation.status,mapped,
+data.apps.apps,list(object),computed,apps.search(),mapped,
+data.apps.apps.id,number,computed,App.id,mapped,
+data.apps.apps.name,string,computed,App.name,mapped,
+data.apps.apps.status,string,computed,App.status,mapped,
+data.apps.name_regex,string,optional,apps.search(name_regex=...),mapped,
+data.backup_jobs.backup_jobs,list(object),computed,backups.all_jobs(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.backup_jobs.backup_jobs.id,string,computed,BackupJob.id,mapped,
+data.backup_jobs.backup_jobs.name,string,computed,BackupJob.name,mapped,
+data.backup_jobs.exact_name,string,optional,backups.all_jobs(exact_name=...),mapped,
+data.backup_restores.backup_restores,list(object),computed,backups.list_restores(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.backup_restores.backup_restores.id,string,computed,BackupRestore.id,mapped,
+data.backup_restores.backup_restores.name,string,computed,BackupRestore.name,mapped,
+data.backup_restores.backup_restores.status,string,computed,BackupRestore.status,mapped,
+data.backup_restores.exact_name,string,optional,backups.list_restores(exact_name=...),mapped,
+data.backup_results.backup_results,list(object),computed,backups.all_results(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.backup_results.backup_results.id,string,computed,BackupResult.id,mapped,
+data.backup_results.backup_results.name,string,computed,BackupResult.name,mapped,
+data.backup_results.backup_results.status,string,computed,BackupResult.status,mapped,
+data.backup_results.exact_name,string,optional,backups.all_results(exact_name=...),mapped,
+data.backup_types.backup_types,list(object),computed,backups.list_types(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.backup_types.backup_types.id,string,computed,BackupType.id,mapped,
+data.backup_types.backup_types.name,string,computed,BackupType.name,mapped,
+data.backup_types.exact_name,string,optional,backups.list_types(exact_name=...),mapped,
+data.backups.backups,list(object),computed,backups.iter_all(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.backups.backups.id,string,computed,Backup.id,mapped,
+data.backups.backups.name,string,computed,Backup.name,mapped,
+data.backups.backups.status,string,computed,Backup.status,mapped,
+data.backups.exact_name,string,optional,backups.iter_all(exact_name=...),mapped,
+data.budget.currency,string,computed,Budget.currency,mapped,
+data.budget.enabled,bool,computed,Budget.enabled,mapped,
+data.budget.id,string,computed,Budget.id,mapped,
+data.budget.interval,string,computed,Budget.interval,mapped,
+data.budget.name,string,required,budgets.get_by_name(name),mapped,Requires one exact match on name.
+data.budget.year,string,computed,Budget.year,mapped,
+data.catalog_item.allow_quantity,bool,computed,CatalogItem.allow_quantity,mapped,
+data.catalog_item.code,string,"optional,computed",catalog.get_by_code(code=...),mapped,
+data.catalog_item.context,string,computed,CatalogItem.context,mapped,
+data.catalog_item.description,string,computed,CatalogItem.description,mapped,
+data.catalog_item.enabled,bool,computed,CatalogItem.enabled,mapped,
+data.catalog_item.featured,bool,computed,CatalogItem.featured,mapped,
+data.catalog_item.form_type,string,computed,CatalogItem.form_type,mapped,
+data.catalog_item.id,number,"optional,computed",catalog.get(item_id=...),mapped,
+data.catalog_item.inputs,list(object),computed,catalog.fields(item_id=...),mapped,
+data.catalog_item.inputs.depends_on_code,string,computed,CatalogField.depends_on,mapped,
+data.catalog_item.inputs.hidden,bool,computed,CatalogField.hidden,mapped,
+data.catalog_item.inputs.id,number,computed,CatalogField.id,mapped,
+data.catalog_item.inputs.label,string,computed,CatalogField.label,mapped,
+data.catalog_item.inputs.locked,bool,computed,CatalogField.locked,mapped,
+data.catalog_item.inputs.max,number,computed,CatalogField.maximum,mapped,
+data.catalog_item.inputs.min,number,computed,CatalogField.minimum,mapped,
+data.catalog_item.inputs.name,string,computed,CatalogField.name,mapped,
+data.catalog_item.inputs.no_blank,bool,computed,CatalogField.no_blank,mapped,
+data.catalog_item.inputs.pattern,string,computed,CatalogField.verify_pattern,mapped,
+data.catalog_item.inputs.required,bool,computed,CatalogField.required,mapped,
+data.catalog_item.inputs.required_when,string,computed,CatalogField.require_on,mapped,
+data.catalog_item.inputs.type,string,computed,CatalogField.type,mapped,
+data.catalog_item.inputs.visible_when,string,computed,CatalogField.visible_on,mapped,
+data.catalog_item.name,string,"optional,computed",catalog.get_by_name(name=...),mapped,
+data.catalog_item.type,string,computed,CatalogItem.type,mapped,
+data.catalog_items.items,list(object),computed,catalog.search(),mapped,
+data.catalog_items.items.allow_quantity,bool,computed,CatalogItem.allow_quantity,mapped,
+data.catalog_items.items.code,string,computed,CatalogItem.code,mapped,
+data.catalog_items.items.context,string,computed,CatalogItem.context,mapped,
+data.catalog_items.items.description,string,computed,CatalogItem.description,mapped,
+data.catalog_items.items.enabled,bool,computed,CatalogItem.enabled,mapped,
+data.catalog_items.items.featured,bool,computed,CatalogItem.featured,mapped,
+data.catalog_items.items.form_type,string,computed,CatalogItem.form_type,mapped,
+data.catalog_items.items.id,number,computed,CatalogItem.id,mapped,
+data.catalog_items.items.name,string,computed,CatalogItem.name,mapped,
+data.catalog_items.items.type,string,computed,CatalogItem.type,mapped,
+data.catalog_items.name_regex,string,optional,catalog.search(name_regex=...),mapped,
+data.catalog_items.type,string,optional,catalog.search(item_type=...),mapped,
+data.catalog_options.cloud_id,number,optional,catalog.options(cloud_id=...),mapped,
+data.catalog_options.field,string,required,catalog.options(field=...),mapped,
+data.catalog_options.form_values,map(string),optional,catalog.options(form_values=...),mapped,
+data.catalog_options.group,string,optional,catalog.options(group=...),mapped,
+data.catalog_options.item_code,string,"optional,computed",catalog.options(item_code=...),mapped,
+data.catalog_options.item_id,number,"optional,computed",catalog.options(item_id=...),mapped,
+data.catalog_options.item_name,string,"optional,computed",catalog.options(item_name=...),mapped,
+data.catalog_options.options,list(object),computed,catalog.options(),mapped,
+data.catalog_options.options.name,string,computed,CatalogOption.name,mapped,
+data.catalog_options.options.value,string,computed,CatalogOption.value,mapped,
+data.catalog_options.resource_pool,string,optional,catalog.options(project=...),mapped,
+data.catalog_order.execution_id,number,computed,CatalogOrder.execution_id,mapped,
+data.catalog_order.execution_status,string,computed,CatalogOrder.execution.status,mapped,
+data.catalog_order.id,number,"optional,computed",catalog_orders.get(order_id=...),mapped,
+data.catalog_order.item_id,number,computed,CatalogOrder.type.id,mapped,
+data.catalog_order.item_name,string,computed,CatalogOrder.type.name,mapped,
+data.catalog_order.name,string,"optional,computed",catalog_orders.get_by_name(name=...),mapped,
+data.catalog_order.order_date,string,computed,CatalogOrder.order_date,mapped,
+data.catalog_order.quantity,number,computed,CatalogOrder.quantity,mapped,
+data.catalog_order.status,string,computed,CatalogOrder.status,mapped,
+data.catalog_orders.execution_status,string,optional,catalog_orders.search(execution_status=...),mapped,
+data.catalog_orders.item_id,number,optional,catalog_orders.search(item_id=...),mapped,
+data.catalog_orders.name_regex,string,optional,catalog_orders.search(name_regex=...),mapped,
+data.catalog_orders.orders,list(object),computed,catalog_orders.search(),mapped,
+data.catalog_orders.orders.execution_id,number,computed,CatalogOrder.execution_id,mapped,
+data.catalog_orders.orders.execution_status,string,computed,CatalogOrder.execution.status,mapped,
+data.catalog_orders.orders.id,number,computed,CatalogOrder.id,mapped,
+data.catalog_orders.orders.item_id,number,computed,CatalogOrder.type.id,mapped,
+data.catalog_orders.orders.item_name,string,computed,CatalogOrder.type.name,mapped,
+data.catalog_orders.orders.name,string,computed,CatalogOrder.name,mapped,
+data.catalog_orders.orders.order_date,string,computed,CatalogOrder.order_date,mapped,
+data.catalog_orders.orders.quantity,number,computed,CatalogOrder.quantity,mapped,
+data.catalog_orders.orders.status,string,computed,CatalogOrder.status,mapped,
+data.catalog_orders.status,string,optional,catalog_orders.search(status=...),mapped,
+data.contact.email_address,string,computed,Contact.email_address,mapped,
+data.contact.id,string,computed,Contact.id,mapped,
+data.contact.name,string,required,contacts.get_by_name(name),mapped,Requires one exact match on name.
+data.contact.slack_hook,string,computed,contacts.get_slack_hook(contact_id),mapped,Returns a SecretStr over verified HTTPS or None if absent. Contact models omit webhook URLs.
+data.contact.sms_address,string,computed,Contact.sms_address,mapped,
+data.credential.description,string,computed,Credential.description,mapped,
+data.credential.enabled,bool,computed,Credential.enabled,mapped,
+data.credential.id,string,computed,Credential.id,mapped,
+data.credential.name,string,required,credentials.get_by_name(name),mapped,Requires one exact match on name.
+data.credential.type,string,computed,Credential.type.code,mapped,
+data.cypher_secret.id,string,computed,CypherSecret.id,mapped,
+data.cypher_secret.key,string,required,cypher.get(key),mapped,Relative key under secret/. The SDK verifies the returned key and ID over HTTPS.
+data.cypher_secret.ttl,number,computed,CypherSecret.lease_duration,mapped,Remaining lease in seconds.
+data.cypher_secret.value,string,"computed,sensitive",cypher.get(key).value,mapped,SecretStr excluded from representation and model serialization. The SDK does not cache decrypted strings.
+data.database_service.app_id,number,computed,DatabaseService.app_id,mapped,
+data.database_service.execution_id,number,required,catalog_orders.database_service(execution_id=...),mapped,
+data.database_service.expected_app_id,number,optional,catalog_orders.database_service(app_id=...),mapped,
+data.database_service.expected_instance_ids,set(number),optional,catalog_orders.database_service(expected_ids=...),mapped,
+data.database_service.include_snapshots,bool,optional,catalog_orders.database_service(include_snapshots=...),mapped,
+data.database_service.name,string,required,catalog_orders.database_service(name=...),mapped,
+data.database_service.network_id,number,required,catalog_orders.database_service(network_id=...),mapped,
+data.database_service.node_count,number,optional,catalog_orders.database_service(node_count=...),mapped,
+data.database_service.nodes,list(object),computed,DatabaseService.nodes,mapped,
+data.database_service.nodes.instance_id,number,computed,DatabaseNode.instance_id,mapped,
+data.database_service.nodes.plan_id,number,computed,DatabaseNode.plan_id,mapped,
+data.database_service.nodes.private_ip,string,computed,DatabaseNode.address,mapped,
+data.database_service.nodes.snapshot_count,number,computed,DatabaseNode.recovery_points,mapped,
+data.database_service.nodes.tier,string,computed,DatabaseNode.tier,mapped,
+data.database_service.order_id,number,required,catalog_orders.database_service(receipt=...),mapped,Accepts either a numeric inventory ID or a typed receipt.
+data.database_service.product,string,required,catalog_orders.database_service(product=...),mapped,
+data.database_service.provisioning_status,string,computed,DatabaseService.provisioning_status,mapped,
+data.datastores.datastores,list(object),computed,datastores.iter_all(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.datastores.datastores.id,string,computed,Datastore.id,mapped,
+data.datastores.datastores.name,string,computed,Datastore.name,mapped,
+data.datastores.datastores.status,string,computed,Datastore.status,mapped,
+data.datastores.exact_name,string,optional,datastores.iter_all(exact_name=...),mapped,
+data.environment.active,bool,computed,Environment.active,mapped,
+data.environment.code,string,computed,Environment.code,mapped,
+data.environment.description,string,computed,Environment.description,mapped,
+data.environment.id,string,computed,Environment.id,mapped,
+data.environment.name,string,required,environments.get_by_name(name),mapped,Requires one exact match on name.
+data.environment.visibility,string,computed,Environment.visibility,mapped,
+data.execute_schedule.cron,string,computed,ExecuteSchedule.cron,mapped,
+data.execute_schedule.enabled,bool,computed,ExecuteSchedule.enabled,mapped,
+data.execute_schedule.id,string,computed,ExecuteSchedule.id,mapped,
+data.execute_schedule.name,string,required,execute_schedules.get_by_name(name),mapped,Requires one exact match on name.
+data.execute_schedule.timezone,string,computed,ExecuteSchedule.timezone,mapped,
+data.external_network.cloud_id,number,"optional,computed",routers.get_external_network(cloud_id=...),mapped,
+data.external_network.group,string,"optional,computed",routers.get_external_network(group=...),mapped,
+data.external_network.id,string,computed,ExternalNetwork.id,mapped,
+data.external_network.name,string,required,routers.get_external_network(name=...),mapped,
+data.external_network.resource_pool,string,"optional,computed",routers.get_external_network(resource_pool=...),mapped,
+data.external_networks.cloud_id,number,"optional,computed",routers.list_external_networks(cloud_id=...),mapped,
+data.external_networks.group,string,"optional,computed",routers.list_external_networks(group=...),mapped,
+data.external_networks.id,string,computed,Project.group_id / Project.cloud_id / Project.code,derived,Format the resolved project scope as group ID/cloud ID/pool code.
+data.external_networks.networks,list(object),computed,routers.list_external_networks(),mapped,
+data.external_networks.networks.id,number,computed,ExternalNetwork.id,mapped,
+data.external_networks.networks.name,string,computed,ExternalNetwork.name,mapped,
+data.external_networks.resource_pool,string,"optional,computed",routers.list_external_networks(resource_pool=...),mapped,
+data.floating_ips.exact_name,string,optional,instances.list_floating_ips(exact_name=...),mapped,
+data.floating_ips.floating_ips,list(object),computed,instances.list_floating_ips(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.floating_ips.floating_ips.address,string,computed,FloatingIP.address,mapped,Only addresses reported on visible VMs are included.
+data.floating_ips.floating_ips.id,string,computed,FloatingIP.id,mapped,
+data.floating_ips.floating_ips.name,string,computed,FloatingIP.name,mapped,
+data.group.active,bool,computed,Group.active,mapped,
+data.group.cloud_ids,list(number),computed,Group.cloud_ids,mapped,
+data.group.id,string,computed,Group.id,mapped,
+data.group.location,string,computed,Group.location,mapped,
+data.group.name,string,required,groups.get_by_name(name=...),mapped,
+data.groups.exact_name,string,optional,groups.iter_all(exact_name=...),mapped,
+data.groups.groups,list(object),computed,groups.iter_all(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.groups.groups.cloud_ids,list(number),computed,Group.cloud_ids,mapped,
+data.groups.groups.id,string,computed,Group.id,mapped,
+data.groups.groups.name,string,computed,Group.name,mapped,
+data.instance.cloud_id,number,computed,Instance.cloud_id,mapped,
+data.instance.group,string,optional,instances.lookup(group=...),mapped,
+data.instance.group_id,number,computed,Instance.group_id,mapped,
+data.instance.id,number,"optional,computed",instances.lookup(instance_id=...),mapped,
+data.instance.name,string,"optional,computed",instances.lookup(name=...),mapped,
+data.instance.network_ids,list(number),computed,Instance.network_ids,mapped,
+data.instance.plan,string,computed,Instance.plan.name,mapped,Available when MTN reports the service plan.
+data.instance.private_ip,string,computed,Instance.ip_address,mapped,
+data.instance.public_ip,string,computed,Instance.external_ip,mapped,
+data.instance.resource_pool,string,optional,instances.lookup(resource_pool=...),mapped,
+data.instance.resource_pool_id,string,computed,Instance.resource_pool_id,mapped,
+data.instance.status,string,computed,Instance.status,mapped,
+data.instance.type,string,computed,Instance.type_code,mapped,
+data.instance_exposure.complete,bool,computed,InstanceExposure.complete,mapped,
+data.instance_exposure.default_group_id,number,computed,InstanceExposure.default_group_id,mapped,
+data.instance_exposure.firewall_enabled,bool,computed,InstanceExposure.firewall_enabled,mapped,
+data.instance_exposure.forbid_public_ip,bool,optional,exposure.review(forbid_public_ip=...),mapped,
+data.instance_exposure.group_ids,list(number),computed,InstanceExposure.group_ids,mapped,
+data.instance_exposure.has_public_ip,bool,computed,InstanceExposure.has_public_ip,mapped,
+data.instance_exposure.instance_id,number,required,exposure.review(instance_id=...),mapped,
+data.instance_exposure.permitted_egress,set(object),optional,exposure.review(permitted_egress=...),mapped,
+data.instance_exposure.permitted_egress.cidr,string,required,ExposurePermit.cidr,mapped,
+data.instance_exposure.permitted_egress.ports,string,optional,ExposurePermit.ports,mapped,
+data.instance_exposure.permitted_egress.protocol,string,required,ExposurePermit.protocol,mapped,
+data.instance_exposure.permitted_ingress,set(object),optional,exposure.review(permitted_ingress=...),mapped,
+data.instance_exposure.permitted_ingress.cidr,string,required,ExposurePermit.cidr,mapped,
+data.instance_exposure.permitted_ingress.ports,string,optional,ExposurePermit.ports,mapped,
+data.instance_exposure.permitted_ingress.protocol,string,required,ExposurePermit.protocol,mapped,
+data.instance_exposure.project_id,number,required,exposure.review(project_id=...),mapped,
+data.instance_exposure.rules,list(object),computed,InstanceExposure.rules,mapped,
+data.instance_exposure.rules.cidr,string,computed,ExposureObservation.cidr,mapped,
+data.instance_exposure.rules.direction,string,computed,ExposureObservation.direction,mapped,
+data.instance_exposure.rules.group_id,number,computed,ExposureObservation.group_id,mapped,
+data.instance_exposure.rules.ports,string,computed,ExposureObservation.ports,mapped,
+data.instance_exposure.rules.protocol,string,computed,ExposureObservation.protocol,mapped,
+data.instance_exposure.rules.result,string,computed,ExposureObservation.result,mapped,
+data.instance_exposure.rules.rule_id,number,computed,ExposureObservation.rule_id,mapped,
+data.instance_exposure.unexpected_permits,list(object),computed,InstanceExposure.unexpected_permits,mapped,
+data.instance_exposure.unexpected_permits.cidr,string,computed,ExposureObservation.cidr,mapped,
+data.instance_exposure.unexpected_permits.direction,string,computed,ExposureObservation.direction,mapped,
+data.instance_exposure.unexpected_permits.group_id,number,computed,ExposureObservation.group_id,mapped,
+data.instance_exposure.unexpected_permits.ports,string,computed,ExposureObservation.ports,mapped,
+data.instance_exposure.unexpected_permits.protocol,string,computed,ExposureObservation.protocol,mapped,
+data.instance_exposure.unexpected_permits.result,string,computed,ExposureObservation.result,mapped,
+data.instance_exposure.unexpected_permits.rule_id,number,computed,ExposureObservation.rule_id,mapped,
+data.instance_exposure.unresolved,list(string),computed,InstanceExposure.unresolved,mapped,
+data.instance_exposure.violations,list(string),computed,InstanceExposure.violations,mapped,
+data.instance_snapshots.exact_name,string,optional,instances.list_snapshots(exact_name=...),mapped,
+data.instance_snapshots.instance_id,number,required,instances.list_snapshots(instance_id=...),mapped,
+data.instance_snapshots.instance_snapshots,list(object),computed,instances.list_snapshots(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.instance_snapshots.instance_snapshots.id,string,computed,Snapshot.id,mapped,
+data.instance_snapshots.instance_snapshots.name,string,computed,Snapshot.name,mapped,
+data.instance_snapshots.instance_snapshots.status,string,computed,Snapshot.status,mapped,
+data.instance_type.code,string,required,instance_types.get_by_code(code=...),mapped,
+data.instance_type.default_layout_id,number,computed,InstanceType.default_layout_id,mapped,
+data.instance_type.id,string,computed,InstanceType.id,mapped,
+data.instance_type.name,string,computed,InstanceType.name,mapped,
+data.instances.group,string,optional,instances.discover(group=...),mapped,
+data.instances.instances,list(object),computed,instances.discover(),mapped,
+data.instances.instances.cloud_id,number,computed,Instance.cloud_id,mapped,
+data.instances.instances.group_id,number,computed,Instance.group_id,mapped,
+data.instances.instances.id,number,computed,Instance.id,mapped,
+data.instances.instances.name,string,computed,Instance.name,mapped,
+data.instances.instances.network_ids,list(number),computed,Instance.network_ids,mapped,
+data.instances.instances.plan,string,computed,Instance.plan.name,mapped,Available when MTN reports the service plan.
+data.instances.instances.private_ip,string,computed,Instance.ip_address,mapped,
+data.instances.instances.public_ip,string,computed,Instance.external_ip,mapped,
+data.instances.instances.resource_pool_id,string,computed,Instance.resource_pool_id,mapped,
+data.instances.instances.status,string,computed,Instance.status,mapped,
+data.instances.instances.type,string,computed,Instance.type_code,mapped,
+data.instances.name_regex,string,optional,instances.discover(name_regex=...),mapped,
+data.instances.resource_pool,string,optional,instances.discover(resource_pool=...),mapped,
+data.ipv4_ip_pool.gateway,string,computed,NetworkPool.gateway,mapped,
+data.ipv4_ip_pool.id,string,computed,NetworkPool.id,mapped,
+data.ipv4_ip_pool.name,string,required,ip_pools.get_by_name(name=...),mapped,
+data.ipv4_ip_pool.netmask,string,computed,NetworkPool.netmask,mapped,
+data.job.enabled,bool,computed,Job.enabled,mapped,
+data.job.id,string,computed,Job.id,mapped,
+data.job.instance_label,string,computed,Job.instance_label,mapped,
+data.job.name,string,required,jobs.get_by_name(name),mapped,Requires one exact match on name.
+data.job.target_type,string,computed,Job.target_type,mapped,
+data.job.task_id,number,computed,Job.task.id,mapped,Only the configured reference is present.
+data.job.workflow_id,number,computed,Job.workflow.id,mapped,Only the configured reference is present.
+data.key_pair.id,string,computed,KeyPair.id,mapped,
+data.key_pair.name,string,required,key_pairs.get_by_name(name),mapped,Requires one exact match on name.
+data.key_pair.public_key,string,computed,KeyPair.public_key,mapped,
+data.key_pairs.exact_name,string,optional,key_pairs.iter_all(exact_name=...),mapped,Case-sensitive local match across pages.
+data.key_pairs.key_pairs,list(object),computed,"sorted(key_pairs.iter_all(), key=lambda item: str(item.id))",derived,The provider sorts by ID as text. Project the SDK results to ID and name for the same scope.
+data.key_pairs.key_pairs.id,string,computed,KeyPair.id,mapped,
+data.key_pairs.key_pairs.name,string,computed,KeyPair.name,mapped,
+data.kubernetes_cluster.available_updates,map(string),computed,KubernetesCluster.available_updates,mapped,
+data.kubernetes_cluster.id,number,required,kubernetes.get(cluster_id=...),mapped,
+data.kubernetes_cluster.include_updates,bool,optional,kubernetes.get(include_updates=...),mapped,
+data.kubernetes_cluster.name,string,computed,KubernetesCluster.name,mapped,
+data.kubernetes_cluster.node_roles,map(string),computed,KubernetesCluster.node_roles,mapped,
+data.kubernetes_cluster.status,string,computed,KubernetesCluster.status,mapped,
+data.kubernetes_cluster.uuid,string,computed,KubernetesCluster.uuid,mapped,
+data.kubernetes_cluster.version,string,computed,KubernetesCluster.service_version,mapped,
+data.kubernetes_clusters.exact_name,string,optional,kubernetes.list(exact_name=...),mapped,
+data.kubernetes_clusters.kubernetes_clusters,list(object),computed,kubernetes.list(),mapped,
+data.kubernetes_clusters.kubernetes_clusters.id,string,computed,KubernetesCluster.id,mapped,IDs use integers in Python.
+data.kubernetes_clusters.kubernetes_clusters.name,string,computed,KubernetesCluster.name,mapped,
+data.kubernetes_clusters.kubernetes_clusters.status,string,computed,KubernetesCluster.status,mapped,
+data.load_balancer.address,string,computed,LoadBalancer.vip_address,mapped,
+data.load_balancer.exact_name,string,optional,load_balancers.get_by_name(name=...),mapped,
+data.load_balancer.id,string,computed,LoadBalancer.id,mapped,
+data.load_balancer.lookup_id,string,optional,load_balancers.get(load_balancer_id=...),mapped,
+data.load_balancer.name,string,computed,LoadBalancer.name,mapped,
+data.load_balancer.network_id,number,required,load_balancers.get_by_name(network_id=...),mapped,
+data.load_balancer.status,string,computed,LoadBalancer.provisioning_status,mapped,
+data.load_balancer_floating_ip_pools.network_id,number,required,load_balancers.list_floating_ip_pools(network_id=...),mapped,
+data.load_balancer_floating_ip_pools.pools,list(object),computed,load_balancers.list_floating_ip_pools(),mapped,
+data.load_balancer_floating_ip_pools.pools.id,string,computed,LoadBalancerIPPool.id,mapped,
+data.load_balancer_floating_ip_pools.pools.name,string,computed,LoadBalancerIPPool.name,mapped,
+data.load_balancers.exact_name,string,optional,load_balancers.list(name=...),mapped,
+data.load_balancers.load_balancers,list(object),computed,load_balancers.list(),mapped,
+data.load_balancers.load_balancers.address,string,computed,LoadBalancer.vip_address,mapped,
+data.load_balancers.load_balancers.id,string,computed,LoadBalancer.id,mapped,
+data.load_balancers.load_balancers.name,string,computed,LoadBalancer.name,mapped,
+data.load_balancers.load_balancers.status,string,computed,LoadBalancer.provisioning_status,mapped,
+data.load_balancers.network_id,number,required,load_balancers.list(network_id=...),mapped,
+data.monitoring_alert.all_checks,bool,computed,MonitoringAlert.all_checks,mapped,
+data.monitoring_alert.app_ids,set(number),computed,MonitoringAlert.app_ids,mapped,
+data.monitoring_alert.check_ids,set(number),computed,MonitoringAlert.check_ids,mapped,
+data.monitoring_alert.contact_ids,set(number),computed,MonitoringAlert.contact_ids,mapped,
+data.monitoring_alert.group_ids,set(number),computed,MonitoringAlert.group_ids,mapped,
+data.monitoring_alert.id,string,computed,MonitoringAlert.id,mapped,
+data.monitoring_alert.min_severity,string,computed,MonitoringAlert.min_severity,mapped,
+data.monitoring_alert.name,string,required,monitoring_alerts.get_by_name(name),mapped,Requires one exact match on name.
+data.monitoring_check.check_interval,number,computed,MonitoringCheck.check_interval,mapped,
+data.monitoring_check.check_type,string,computed,MonitoringCheck.check_type.code,mapped,
+data.monitoring_check.description,string,computed,MonitoringCheck.description,mapped,
+data.monitoring_check.id,string,computed,MonitoringCheck.id,mapped,
+data.monitoring_check.name,string,required,monitoring_checks.get_by_name(name),mapped,Requires one exact match on name.
+data.monitoring_check.severity,string,computed,MonitoringCheck.severity,mapped,
+data.monitoring_group.check_ids,set(number),computed,MonitoringGroup.check_ids,mapped,
+data.monitoring_group.description,string,computed,MonitoringGroup.description,mapped,
+data.monitoring_group.id,string,computed,MonitoringGroup.id,mapped,
+data.monitoring_group.min_happy,number,computed,MonitoringGroup.min_happy,mapped,
+data.monitoring_group.name,string,required,monitoring_groups.get_by_name(name),mapped,Requires one exact match on name.
+data.monitoring_group.severity,string,computed,MonitoringGroup.severity,mapped,
+data.mos_access.configured,bool,computed,mos.discover() is not None,derived,Returns None without credentials. Invalid credentials and owner errors raise exceptions.
+data.mos_access.endpoint,string,computed,MOSAccess.endpoint,mapped,
+data.mos_access.id,string,computed,mos.discover(),terraform,Constant Terraform identifier mos.
+data.mos_access.source,string,computed,MOSAccess.source,mapped,
+data.network.cidr,string,computed,Network.cidr,mapped,
+data.network.cloud_id,number,"optional,computed",networks.get_by_name(cloud_id=...),mapped,
+data.network.code,string,computed,Network.code,mapped,
+data.network.gateway,string,computed,Network.gateway,mapped,
+data.network.id,string,computed,Network.id,mapped,
+data.network.name,string,required,networks.get_by_name(name=...),mapped,
+data.network.resource_pool_id,number,"optional,computed",networks.get_by_name(project_id=...),mapped,
+data.network.status,string,computed,Network.status,mapped,
+data.network.subnet_ids,set(number),computed,Network.subnet_ids,derived,"Use networks.get_by_name(..., include_details=True) to expand subnet references."
+data.network.type_id,number,computed,Network.type_id,mapped,
+data.network_domain.active,bool,computed,NetworkDomain.active,mapped,
+data.network_domain.description,string,computed,NetworkDomain.description,mapped,
+data.network_domain.fqdn,string,computed,NetworkDomain.fqdn,mapped,
+data.network_domain.id,string,computed,NetworkDomain.id,mapped,
+data.network_domain.name,string,required,network_domains.get_by_name(name=...),mapped,
+data.network_domain.visibility,string,computed,NetworkDomain.visibility,mapped,
+data.network_peering.id,string,computed,NetworkPeering.name,derived,The group name is its identity.
+data.network_peering.name,string,required,network_peerings.get(name=...),mapped,
+data.network_peering.network_ids,set(number),computed,NetworkPeering.network_ids,mapped,
+data.network_peering.router_ids,set(number),computed,NetworkPeering.router_ids,mapped,
+data.network_subnet.cidr,string,computed,Subnet.cidr,mapped,
+data.network_subnet.exact_name,string,optional,networks.get_subnet_by_name(name=...),mapped,
+data.network_subnet.id,string,computed,Subnet.id,mapped,
+data.network_subnet.lookup_id,string,optional,networks.get_subnet(subnet_id=...),mapped,
+data.network_subnet.name,string,computed,Subnet.name,mapped,
+data.network_subnet.network_id,number,optional,networks.get_subnet_by_name(network_id=...),mapped,
+data.network_subnet.status,string,computed,Subnet.status,mapped,
+data.network_subnets.exact_name,string,optional,networks.list_all_subnets(name=...),mapped,
+data.network_subnets.network_id,number,optional,networks.list_all_subnets(network_id=...),mapped,
+data.network_subnets.network_subnets,list(object),computed,networks.list_all_subnets(),mapped,
+data.network_subnets.network_subnets.active,bool,computed,Subnet.active,mapped,
+data.network_subnets.network_subnets.cidr,string,computed,Subnet.cidr,mapped,
+data.network_subnets.network_subnets.dhcp_server,bool,computed,Subnet.dhcp_server,mapped,
+data.network_subnets.network_subnets.id,string,computed,Subnet.id,mapped,
+data.network_subnets.network_subnets.name,string,computed,Subnet.name,mapped,
+data.network_subnets.network_subnets.network_id,number,computed,Subnet.network_id,mapped,
+data.network_subnets.network_subnets.status,string,computed,Subnet.status,mapped,
+data.network_subnets.resource_pool,string,optional,networks.list_all_subnets(resource_pool=...),mapped,
+data.network_subnets.resource_pool_id,number,optional,networks.list_all_subnets(project_id=...),mapped,
+data.network_subnets.use_provider_project,bool,optional,networks.list_all_subnets(use_default_project=...),mapped,
+data.networks.group,string,optional,networks.discover(group=...),mapped,
+data.networks.name_regex,string,optional,networks.discover(name_regex=...),mapped,
+data.networks.networks,list(object),computed,networks.discover(),mapped,
+data.networks.networks.cidr,string,computed,Network.cidr,mapped,
+data.networks.networks.cloud_id,number,computed,Network.cloud_id,mapped,
+data.networks.networks.gateway,string,computed,Network.gateway,mapped,
+data.networks.networks.id,number,computed,Network.id,mapped,
+data.networks.networks.name,string,computed,Network.name,mapped,
+data.networks.networks.resource_pool_id,number,computed,Network.resource_pool_id,mapped,
+data.networks.networks.status,string,computed,Network.status,mapped,
+data.networks.resource_pool,string,optional,networks.discover(resource_pool=...),mapped,
+data.placement_review.complete,bool,computed,PlacementReview.complete,mapped,
+data.placement_review.exceptions,list(string),computed,PlacementReview.exception_codes,derived,Use PlacementReview.exceptions for structured observations.
+data.placement_review.expires_at,string,computed,PlacementReview.expires_at,mapped,
+data.placement_review.observations,list(object),computed,PlacementReview.observations,mapped,
+data.placement_review.observations.approval_id,string,computed,PlacementObservation.approval_id,mapped,
+data.placement_review.observations.cloud_id,number,computed,PlacementObservation.cloud_id,mapped,
+data.placement_review.observations.evidence_ref,string,computed,PlacementObservation.evidence_ref,mapped,
+data.placement_review.observations.group_id,number,computed,PlacementObservation.group_id,mapped,
+data.placement_review.observations.id,number,computed,PlacementObservation.id,mapped,
+data.placement_review.observations.kind,string,computed,PlacementObservation.kind,mapped,
+data.placement_review.observations.network_ids,list(number),computed,PlacementObservation.network_ids,mapped,
+data.placement_review.observations.owner,string,computed,PlacementObservation.owner,mapped,
+data.placement_review.observations.project_id,number,computed,PlacementObservation.project_id,mapped,
+data.placement_review.observations.reason,string,computed,PlacementObservation.reason,mapped,
+data.placement_review.observations.status,string,computed,PlacementObservation.status,mapped,
+data.placement_review.observations.storage_origin,string,computed,PlacementObservation.storage_origin,mapped,
+data.placement_review.policy_sha256,string,computed,PlacementReview.policy_sha256,mapped,Digest of the approved bytes. None for policies built directly in memory.
+data.placement_review.project_ids,set(number),required,placements.review(project_ids=...),mapped,
+data.placement_review.tenant_id,number,computed,PlacementReview.tenant_id,mapped,
+data.plans.group,string,optional,plans.discover(group=...),mapped,
+data.plans.name_regex,string,optional,plans.discover(name_regex=...),mapped,
+data.plans.plans,list(object),computed,plans.discover(),mapped,Uses the provisioning endpoint for the resolved layout and scope.
+data.plans.plans.code,string,computed,ServicePlan.code,mapped,
+data.plans.plans.id,number,computed,ServicePlan.id,mapped,
+data.plans.plans.max_cpu,number,computed,ServicePlan.max_cpu,mapped,
+data.plans.plans.max_memory,number,computed,ServicePlan.max_memory,mapped,
+data.plans.plans.max_storage,number,computed,ServicePlan.max_storage,mapped,
+data.plans.plans.name,string,computed,ServicePlan.name,mapped,
+data.plans.resource_pool,string,optional,plans.discover(resource_pool=...),mapped,
+data.plans.type,string,required,plans.discover(type=...),mapped,
+data.privileged_activity.approved_event_ids,set(string),optional,audits.privileged_activity(approved_event_ids=...),mapped,Omit to skip reconciliation. An empty list approves no events.
+data.privileged_activity.complete,bool,computed,PrivilegedActivity.complete,derived,Completeness describes evidence coverage. Inspect findings separately.
+data.privileged_activity.coverage,string,computed,PrivilegedActivity.coverage,derived,Limited to activity visible to the authenticated principal.
+data.privileged_activity.end,string,required,audits.privileged_activity(end=...),mapped,Inclusive. Supply an aware datetime or an RFC 3339 timestamp with up to six fractional digits.
+data.privileged_activity.events,list(object),computed,PrivilegedActivity.events,mapped,Sanitized visible events sorted by UTC timestamp and UUID.
+data.privileged_activity.events.activity_type,string,computed,ActivityEvent.activity_type,mapped,
+data.privileged_activity.events.actor_id,number,computed,ActivityEvent.actor_id,mapped,
+data.privileged_activity.events.id,string,computed,ActivityEvent.id,mapped,
+data.privileged_activity.events.object_id,number,computed,ActivityEvent.object_id,mapped,
+data.privileged_activity.events.object_type,string,computed,ActivityEvent.object_type,mapped,
+data.privileged_activity.events.success,bool,computed,ActivityEvent.success,mapped,
+data.privileged_activity.events.timestamp,string,computed,ActivityEvent.timestamp,mapped,UTC datetime with microsecond precision.
+data.privileged_activity.evidence_sha256,string,computed,PrivilegedActivity.evidence_sha256,derived,The activity digest excludes approvals.
+data.privileged_activity.missing_event_ids,list(string),computed,PrivilegedActivity.missing_event_ids,derived,Approved IDs absent from observed events. Empty when reconciliation is disabled.
+data.privileged_activity.start,string,required,audits.privileged_activity(start=...),mapped,Inclusive. Supply an aware datetime or an RFC 3339 timestamp with up to six fractional digits.
+data.privileged_activity.tenant_id,number,required,audits.privileged_activity(tenant_id=...),mapped,
+data.privileged_activity.unapproved_event_ids,list(string),computed,PrivilegedActivity.unapproved_event_ids,derived,Observed IDs absent from the approval list. Empty when reconciliation is disabled.
+data.privileged_activity.unresolved,list(string),computed,PrivilegedActivity.unresolved,derived,Sorted reasons for missing or incomplete event evidence.
+data.project.cloud_id,number,computed,Project.cloud_id,mapped,
+data.project.code,string,computed,Project.code,mapped,
+data.project.group,string,optional,projects.get(group=...),mapped,
+data.project.group_id,number,computed,Project.group_id,mapped,
+data.project.id,number,"optional,computed",projects.get(project_id=...),mapped,
+data.project.name,string,"optional,computed",projects.get_by_name(name=...),mapped,
+data.projects.group,string,optional,projects.discover(group=...),mapped,
+data.projects.name_regex,string,optional,projects.discover(name_regex=...),mapped,
+data.projects.projects,list(object),computed,projects.discover(),mapped,Cross-cloud discovery unless a cloud was selected. Use projects.list() for a single cloud.
+data.projects.projects.cloud_id,number,computed,Project.cloud_id,mapped,
+data.projects.projects.code,string,computed,Project.code,mapped,
+data.projects.projects.group_id,number,computed,Project.group_id,mapped,
+data.projects.projects.id,number,computed,Project.id,mapped,
+data.projects.projects.name,string,computed,Project.name,mapped,
+data.recovery_readiness.backup_age_minutes,number,computed,RecoveryReadiness.backup_age_minutes,mapped,
+data.recovery_readiness.backup_consistent_at,string,computed,RecoveryReadiness.backup_consistent_at,mapped,
+data.recovery_readiness.backup_id,number,required,RecoveryPolicy.backup_id,mapped,
+data.recovery_readiness.backup_record_file,string,required,RecoveryPolicy.backup_record_file,mapped,
+data.recovery_readiness.complete,bool,computed,RecoveryReadiness.complete,mapped,
+data.recovery_readiness.drill_record_file,string,required,RecoveryPolicy.drill_record_file,mapped,
+data.recovery_readiness.drill_validated_at,string,computed,RecoveryReadiness.drill_validated_at,mapped,
+data.recovery_readiness.evidence_public_key,string,required,RecoveryPolicy.evidence_public_key,mapped,
+data.recovery_readiness.evidence_sha256,string,computed,RecoveryReadiness.evidence_sha256,mapped,
+data.recovery_readiness.evidence_source,string,computed,RecoveryReadiness.evidence_source,mapped,
+data.recovery_readiness.instance_id,number,required,RecoveryPolicy.instance_id,mapped,
+data.recovery_readiness.max_drill_age_days,number,required,RecoveryPolicy.max_drill_age_days,mapped,
+data.recovery_readiness.max_rpo_minutes,number,required,RecoveryPolicy.max_rpo_minutes,mapped,
+data.recovery_readiness.max_rto_minutes,number,required,RecoveryPolicy.max_rto_minutes,mapped,
+data.recovery_readiness.observed_rpo_minutes,number,computed,RecoveryReadiness.observed_rpo_minutes,mapped,
+data.recovery_readiness.observed_rto_minutes,number,computed,RecoveryReadiness.observed_rto_minutes,mapped,
+data.recovery_readiness.ready,bool,computed,RecoveryReadiness.ready,mapped,
+data.recovery_readiness.review_id,string,required,RecoveryPolicy.review_id,mapped,The SDK also requires project_id and checks it against the signed claims and live VM.
+data.recovery_readiness.unresolved,list(string),computed,RecoveryReadiness.unresolved,mapped,
+data.recovery_readiness.violations,list(string),computed,RecoveryReadiness.violations,mapped,
+data.resource_pool.code,string,computed,ResourcePool.code,mapped,
+data.resource_pool.group,string,required,instances.get_resource_pool(group=...),mapped,
+data.resource_pool.id,string,computed,ResourcePool.id,mapped,
+data.resource_pool.name,string,required,instances.get_resource_pool(name=...),mapped,
+data.role.description,string,computed,UserRole.description,mapped,
+data.role.id,string,computed,UserRole.id,mapped,
+data.role.name,string,required,roles.get_by_name(name),mapped,Requires one exact match on authority.
+data.role.role_type,string,computed,UserRole.role_type,mapped,
+data.routers.group,string,optional,routers.discover(group=...),mapped,
+data.routers.name_regex,string,optional,routers.discover(name_regex=...),mapped,
+data.routers.resource_pool,string,optional,routers.discover(resource_pool=...),mapped,
+data.routers.routers,list(object),computed,routers.discover(),mapped,
+data.routers.routers.enabled,bool,computed,Router.enabled,mapped,
+data.routers.routers.external_ip,string,computed,Router.external_ip,mapped,
+data.routers.routers.external_network,string,computed,Router.external_network.name,mapped,
+data.routers.routers.id,number,computed,Router.id,mapped,
+data.routers.routers.name,string,computed,Router.name,mapped,
+data.routers.routers.network_ids,list(number),computed,Router.internal_network_ids,derived,Gateway networks are excluded.
+data.routers.routers.status,string,computed,Router.status,mapped,
+data.scale_threshold.id,string,computed,ScaleThreshold.id,mapped,
+data.scale_threshold.max_count,number,computed,ScaleThreshold.max_count,mapped,
+data.scale_threshold.min_count,number,computed,ScaleThreshold.min_count,mapped,
+data.scale_threshold.name,string,required,scale_thresholds.get_by_name(name),mapped,Requires one exact match on name.
+data.security_group.active,bool,computed,SecurityGroup.active,mapped,
+data.security_group.description,string,computed,SecurityGroup.description,mapped,
+data.security_group.id,string,computed,SecurityGroup.id,mapped,
+data.security_group.name,string,required,security_groups.get_by_name(name=...),mapped,
+data.security_group.resource_pool_id,number,optional,security_groups.get_by_name(resource_pool_id=...),mapped,
+data.security_groups.exact_name,string,optional,security_groups.discover(name=...),mapped,
+data.security_groups.resource_pool,string,optional,security_groups.discover(resource_pool=...),mapped,
+data.security_groups.resource_pool_id,number,optional,security_groups.discover(resource_pool_id=...),mapped,
+data.security_groups.security_groups,list(object),computed,security_groups.discover(),mapped,
+data.security_groups.security_groups.external_id,string,computed,SecurityGroup.external_id,derived,discover() returns this value only for one matching location.
+data.security_groups.security_groups.id,string,computed,SecurityGroup.id,mapped,
+data.security_groups.security_groups.name,string,computed,SecurityGroup.name,mapped,
+data.security_groups.security_groups.status,string,computed,SecurityGroup.status,derived,discover() returns this value only for one matching location.
+data.security_groups.use_provider_project,bool,optional,security_groups.discover(use_default_project=...),mapped,
+data.service_plan.code,string,computed,ServicePlan.code,mapped,
+data.service_plan.group,string,required,plans.resolve(group=...),mapped,
+data.service_plan.id,string,computed,ServicePlan.id,mapped,
+data.service_plan.max_cpu,number,computed,ServicePlan.max_cpu,mapped,
+data.service_plan.max_memory,number,computed,ServicePlan.max_memory,mapped,
+data.service_plan.max_storage,number,computed,ServicePlan.max_storage,mapped,
+data.service_plan.name,string,required,plans.resolve(plan=...),mapped,
+data.service_plan.resource_pool,string,optional,plans.resolve(resource_pool=...),mapped,
+data.service_plan.type,string,required,plans.resolve(type=...),mapped,
+data.ssl_certificate.exact_name,string,optional,ssl_certificates.get_by_name(name=...),mapped,
+data.ssl_certificate.id,string,computed,SSLCertificate.id,mapped,
+data.ssl_certificate.lookup_id,string,optional,ssl_certificates.get(resource_id=...),mapped,
+data.ssl_certificate.name,string,computed,SSLCertificate.name,mapped,
+data.ssl_certificates.exact_name,string,optional,ssl_certificates.discover(name=...),mapped,
+data.ssl_certificates.ssl_certificates,list(object),computed,ssl_certificates.discover(),mapped,
+data.ssl_certificates.ssl_certificates.id,string,computed,SSLCertificate.id,mapped,
+data.ssl_certificates.ssl_certificates.name,string,computed,SSLCertificate.name,mapped,
+data.storage_servers.exact_name,string,optional,storage_servers.iter_all(exact_name=...),mapped,
+data.storage_servers.storage_servers,list(object),computed,storage_servers.iter_all(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.storage_servers.storage_servers.id,string,computed,StorageServer.id,mapped,
+data.storage_servers.storage_servers.name,string,computed,StorageServer.name,mapped,
+data.storage_volume.encrypted,bool,computed,StorageVolume.encrypted,mapped,
+data.storage_volume.exact_name,string,optional,volumes.get_by_name(name=...),mapped,
+data.storage_volume.id,string,computed,StorageVolume.id,mapped,
+data.storage_volume.lookup_id,string,optional,volumes.get(resource_id=...),mapped,
+data.storage_volume.name,string,computed,StorageVolume.name,mapped,
+data.storage_volume.resizeable,bool,computed,StorageVolume.resizeable,mapped,
+data.storage_volume.root_volume,bool,computed,StorageVolume.root_volume,mapped,
+data.storage_volume.size_bytes,number,computed,StorageVolume.size,mapped,
+data.storage_volume.status,string,computed,StorageVolume.status,mapped,
+data.storage_volume.type_code,string,computed,StorageVolume.type_code,mapped,
+data.storage_volume_type.exact_name,string,optional,volume_types.get_by_name(name=...),mapped,
+data.storage_volume_type.id,string,computed,StorageVolumeType.id,mapped,
+data.storage_volume_type.lookup_id,string,optional,volume_types.get(resource_id=...),mapped,
+data.storage_volume_type.name,string,computed,StorageVolumeType.name,mapped,
+data.storage_volume_types.exact_name,string,optional,volume_types.iter_all(exact_name=...),mapped,
+data.storage_volume_types.storage_volume_types,list(object),computed,volume_types.iter_all(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.storage_volume_types.storage_volume_types.id,string,computed,StorageVolumeType.id,mapped,
+data.storage_volume_types.storage_volume_types.name,string,computed,StorageVolumeType.name,mapped,
+data.storage_volumes.exact_name,string,optional,volumes.iter_all(exact_name=...),mapped,
+data.storage_volumes.storage_volumes,list(object),computed,volumes.iter_all(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.storage_volumes.storage_volumes.encrypted,bool,computed,StorageVolume.encrypted,mapped,
+data.storage_volumes.storage_volumes.id,string,computed,StorageVolume.id,mapped,
+data.storage_volumes.storage_volumes.name,string,computed,StorageVolume.name,mapped,
+data.storage_volumes.storage_volumes.resizeable,bool,computed,StorageVolume.resizeable,mapped,
+data.storage_volumes.storage_volumes.root_volume,bool,computed,StorageVolume.root_volume,mapped,
+data.storage_volumes.storage_volumes.size_bytes,number,computed,StorageVolume.size,mapped,
+data.storage_volumes.storage_volumes.status,string,computed,StorageVolume.status,mapped,
+data.storage_volumes.storage_volumes.type_code,string,computed,StorageVolume.type_code,mapped,
+data.task.code,string,computed,Task.code,mapped,
+data.task.execute_target,string,computed,Task.execute_target,mapped,
+data.task.id,string,computed,Task.id,mapped,
+data.task.name,string,required,tasks.get_by_name(name),mapped,Requires one exact match on name.
+data.task.type,string,computed,Task.type,derived,Friendly type derived from Task.task_type.code. Unrecognized codes return None.
+data.tasks.exact_name,string,optional,tasks.iter_all(exact_name=...),mapped,Case-sensitive local match across pages.
+data.tasks.tasks,list(object),computed,"sorted(tasks.iter_all(), key=lambda item: str(item.id))",derived,The provider sorts by ID as text. Project the SDK results to ID and name for the same scope.
+data.tasks.tasks.id,string,computed,Task.id,mapped,
+data.tasks.tasks.name,string,computed,Task.name,mapped,
+data.user.email,string,computed,User.email,mapped,
+data.user.first_name,string,computed,User.first_name,mapped,
+data.user.id,string,computed,User.id,mapped,
+data.user.last_name,string,computed,User.last_name,mapped,
+data.user.username,string,required,users.get_by_name(username),mapped,Requires one exact match on username.
+data.user_group.description,string,computed,UserGroup.description,mapped,
+data.user_group.id,string,computed,UserGroup.id,mapped,
+data.user_group.name,string,required,user_groups.get_by_name(name),mapped,Requires one exact match on name.
+data.user_group.server_group,string,computed,UserGroup.server_group,mapped,
+data.users.exact_name,string,optional,users.iter_all(exact_name=...),mapped,Case-sensitive match on username.
+data.users.users,list(object),computed,"sorted(users.iter_all(), key=lambda item: str(item.id))",derived,The provider sorts by ID as text. Project the SDK results to ID and name for the same scope.
+data.users.users.id,string,computed,User.id,mapped,
+data.users.users.name,string,computed,User.username,mapped,
+data.virtual_image.code,string,computed,VirtualImage.code,mapped,
+data.virtual_image.id,string,computed,VirtualImage.id,mapped,
+data.virtual_image.image_type,string,computed,VirtualImage.image_type,mapped,
+data.virtual_image.is_public,bool,computed,VirtualImage.is_public,mapped,
+data.virtual_image.name,string,required,virtual_images.get_by_name(name=...),mapped,
+data.virtual_image.os,string,computed,VirtualImage.os_name,mapped,
+data.virtual_images.exact_name,string,optional,virtual_images.iter_all(exact_name=...),mapped,
+data.virtual_images.virtual_images,list(object),computed,virtual_images.iter_all(),mapped,"For provider ordering use sorted(rows, key=lambda row: str(row.id))."
+data.virtual_images.virtual_images.id,string,computed,VirtualImage.id,mapped,
+data.virtual_images.virtual_images.name,string,computed,VirtualImage.name,mapped,
+data.virtual_images.virtual_images.status,string,computed,VirtualImage.status,mapped,
+data.wiki_page.category,string,computed,WikiPage.category,mapped,
+data.wiki_page.content,string,computed,WikiPage.content,mapped,
+data.wiki_page.id,string,computed,WikiPage.id,mapped,
+data.wiki_page.name,string,required,wiki_pages.get_by_name(name),mapped,Requires one exact match on name.
+data.workflow.id,string,computed,Workflow.id,mapped,
+data.workflow.name,string,required,workflows.get_by_name(name),mapped,Requires one exact match on name.
+data.workflow.platform,string,computed,Workflow.platform,mapped,
+data.workflow.type,string,computed,Workflow.type,mapped,
+data.workflow.visibility,string,computed,Workflow.visibility,mapped,
+data.workflows.exact_name,string,optional,workflows.iter_all(exact_name=...),mapped,Case-sensitive local match across pages.
+data.workflows.workflows,list(object),computed,"sorted(workflows.iter_all(), key=lambda item: str(item.id))",derived,The provider sorts by ID as text. Project the SDK results to ID and name for the same scope.
+data.workflows.workflows.id,string,computed,Workflow.id,mapped,
+data.workflows.workflows.name,string,computed,Workflow.name,mapped,
+action.kubernetes_change.cluster_id,number,required,kubernetes.upgrade(cluster_id=...) / kubernetes.configure_autoscaler(cluster_id=...),mapped,
+action.kubernetes_change.cluster_uuid,string,required,kubernetes.upgrade(uuid=...) / kubernetes.configure_autoscaler(uuid=...),mapped,
+action.kubernetes_change.confirm,string,required,kubernetes.upgrade(confirm=...) / kubernetes.configure_autoscaler(confirm=...),mapped,"Pass confirm=True together with the pinned UUID, version and explicit settings."
+action.kubernetes_change.current_version,string,required,kubernetes.upgrade(current_version=...) / kubernetes.configure_autoscaler(current_version=...),mapped,
+action.kubernetes_change.max_workers,number,optional,kubernetes.configure_autoscaler(max_nodes=...),mapped,
+action.kubernetes_change.min_workers,number,optional,kubernetes.configure_autoscaler(min_nodes=...),mapped,
+action.kubernetes_change.target_version,string,optional,kubernetes.upgrade(target_version=...),mapped,
+action.kubernetes_change.update_id,number,optional,kubernetes.upgrade(update_id=...),mapped,
+action.kubernetes_change.worker_group,string,optional,kubernetes.configure_autoscaler(group=...),mapped,
+action.restore_snapshot.confirm,string,required,instances.restore_snapshot(confirm=...),mapped,Supply RESTORE instance_id/snapshot_id with numeric IDs. A successful submission still requires monitoring.
+action.restore_snapshot.instance_id,number,required,instances.restore_snapshot(instance_id=...),mapped,
+action.restore_snapshot.snapshot_id,number,required,instances.restore_snapshot(snapshot_id=...),mapped,
+action.restore_snapshot.snapshot_name,string,required,instances.restore_snapshot(snapshot_name=...),mapped,
+ephemeral.cypher_secret.key,string,required,cypher.get(key),mapped,Relative key under secret/. The SDK verifies the returned key and ID over HTTPS.
+ephemeral.cypher_secret.value,string,"computed,sensitive",cypher.get(key).value,mapped,SecretStr excluded from representation and model serialization. The SDK does not cache decrypted strings.
+ephemeral.kubeconfig.cluster_id,number,required,kubernetes.kubeconfig(cluster_id=...),mapped,
+ephemeral.kubeconfig.cluster_uuid,string,required,kubernetes.kubeconfig(uuid=...),mapped,
+ephemeral.kubeconfig.config,string,"computed,sensitive",kubernetes.kubeconfig() → SecretStr,mapped,Ephemeral in-memory result. Unwrap only for the intended consumer.

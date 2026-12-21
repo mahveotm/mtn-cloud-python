@@ -17,16 +17,17 @@ Discover the inputs, open SSH in a security group, provision, and wait until it'
 ```python
 group = cloud.groups.get_by_name("MTNNG_CLOUD_AZ_1")
 itype = cloud.instance_types.get_by_code("MTN-CS10")
-pool = cloud.instances.get_resource_pool("my-project", group=group.name)
+pool = cloud.projects.get_by_name("my-project", group=group.id)
 plans = cloud.instances.list_service_plans(
-    zone_id=group.cloud_ids[0], layout_id=itype.default_layout_id, group_id=group.id,
+    zone_id=pool.cloud_id, layout_id=itype.default_layout_id, group_id=group.id,
     resource_pool_id=pool.code,
 )
 
+target_plan, = (plan for plan in plans if plan["name"] == "G1S1")
 sg = cloud.security_groups.create(name="linux-ssh", description="SSH access")
 cloud.security_groups.create_rule(
     sg.id, name="allow-ssh", direction="ingress", protocol="tcp",
-    port_range="22", source_type="cidr", source="200.200.113.15/32",
+    destination_port_range="22", source_type="cidr", source="200.200.113.15/32",
 )
 
 instance = cloud.instances.create(
@@ -35,7 +36,7 @@ instance = cloud.instances.create(
     type=itype.code,
     group=group.name,
     layout=itype.default_layout_id,
-    plan=plans[0]["id"],
+    plan=target_plan["id"],
     resource_pool_id=pool.code,
     availability_zone="Lagos-AZ-1-fd1",
     security_group=sg.name,

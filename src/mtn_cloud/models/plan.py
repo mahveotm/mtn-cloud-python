@@ -33,6 +33,7 @@ class ServicePlan(Resource):
         alias="maxStorage",
         description="Maximum storage in bytes",
     )
+    max_cpu: int | None = Field(default=None, alias="maxCpu")
     max_cores: int | None = Field(
         default=None,
         alias="maxCores",
@@ -72,4 +73,4 @@ class ServicePlan(Resource):
     @property
     def cores(self) -> int | None:
         """Get number of cores."""
-        return self.max_cores
+        return self.max_cores if self.max_cores is not None else self.max_cpu

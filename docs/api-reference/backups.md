@@ -57,3 +57,25 @@
 - Triggers an immediate run of all backups under the job
 - Returns: raw execution status response
 - Raises: common API exceptions
+
+## Schedule and inspect backup jobs
+
+```python
+job = cloud.backups.create_job(
+    "daily-reports", code="daily-reports", retention_count=7,
+    schedule_id=schedule_id,
+)
+print(job.id, job.backup_ids)
+```
+
+Assign backup sources separately in the console. An empty `backup_ids` means no assigned sources. A value of `None` means MTN omitted the assignments. Check job details after assigning a source.
+
+- `update_job(job.id, name=..., code=job.code, retention_count=..., schedule_id=...)` verifies the code and replaces the settings. Pass `schedule_id=None` to clear the schedule.
+- `delete_job(job.id, code=job.code)` requires confirmed empty assignments and checks that the job disappeared.
+- `list_types()`, `all_results()` and `list_restores()` read the corresponding inventories across pages.
+
+See [recovery readiness](recovery.md) for signed restore evidence and VM deletion protection.
+
+## Inventory across pages
+
+Use `backups.all_jobs()`, `backups.list_types()`, `backups.list_restores()` and `backups.all_results()` to read complete collections. They accept `exact_name`, as do `backups.iter_all()`, `instances.list_snapshots(instance_id)` and `instances.list_floating_ips()`. Names are case-sensitive. A job's `backup_ids` is `None` when MTN omits assignment information. An empty list means the job protects no sources.

@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any
 
-from pydantic import Field
+from pydantic import Field, field_validator, model_validator
 
 from mtn_cloud.models.base import BaseModel, Resource
 
@@ -59,6 +59,8 @@ class Network(Resource):
         network = cloud.networks.get(123)
     """
 
+    subnets: list[Subnet] | None = None
+    site: ResourceReference | None = None
     display_name: str | None = Field(default=None, alias="displayName")
     labels: list[str] = Field(default_factory=list)
     description: str | None = Field(default=None, description="Network description")
@@ -102,6 +104,40 @@ class Network(Resource):
 
     external_id: str | None = Field(default=None, alias="externalId")
 
+    @model_validator(mode="after")
+    def _resolve_references(self) -> Network:
+        if self.group is None:
+            self.group = self.site
+        if self.type_id is None and self.type:
+            self.type_id = self.type.id
+        return self
+
+    @property
+    def group_id(self) -> int | None:
+        """Group ID, including networks returning only a site reference."""
+        return self.group.id if self.group else None
+
+    @property
+    def resource_pool_id(self) -> int | None:
+        """Project ID, distinct from the IP address pool."""
+        return self.zone_pool.id if self.zone_pool else None
+
+    @property
+    def subnet_ids(self) -> list[int]:
+        """Positive IDs from the network detail response, excluding unrelated subnets."""
+        return list(
+            dict.fromkeys(
+                row.id
+                for row in self.subnets or []
+                if row.id > 0 and row.network_id in (None, self.id)
+            )
+        )
+
+    @property
+    def effective_labels(self) -> list[str]:
+        """Observed labels excluding membership managed by network peering."""
+        return [label for label in self.labels if not label.startswith("pcx-group:")]
+
     @property
     def type_code(self) -> str | None:
         """Get the network type code."""
@@ -126,6 +162,8 @@ class Network(Resource):
 
 class Subnet(Resource):
     """Network subnet."""
+
+    status: str | None = None
 
     code: str | None = Field(default=None)
     description: str | None = Field(default=None)
@@ -155,6 +193,12 @@ class Subnet(Resource):
     assign_public_ip: bool | None = Field(default=None, alias="assignPublicIp")
     has_floating_ips: bool | None = Field(default=None, alias="hasFloatingIps")
     active: bool = Field(default=True)
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def _status_name(cls, value: Any) -> Any:
+        """MTN subnet endpoints can return a named enum instead of a string."""
+        return value["name"] if isinstance(value, dict) and "name" in value else value
 
     @property
     def network_id(self) -> int | None:
@@ -191,6 +235,7 @@ class NetworkPool(Resource):
     netmask: str | None = Field(default=None)
     subnet_address: str | None = Field(default=None, alias="subnetAddress")
     dns_domain: str | None = Field(default=None, alias="dnsDomain")
+    dns_servers: list[str] | None = Field(default=None, alias="dnsServers")
     ip_count: int | None = Field(default=None, alias="ipCount")
     free_count: int | None = Field(default=None, alias="freeCount")
     pool_enabled: bool | None = Field(default=None, alias="poolEnabled")
@@ -246,7 +291,7 @@ class NetworkCreate(BaseModel):
     gateway: str | None = None
     dns_primary: str | None = Field(default=None, alias="dnsPrimary")
     dns_secondary: str | None = Field(default=None, alias="dnsSecondary")
-    vlan_id: int | None = Field(default=None, alias="vlanId")
+    vlan_id: int | None = Field(default=None, alias="vlanId", ge=1, le=4094)
     switch_id: str | None = Field(default=None, alias="switchId")
     pool_id: int | None = None
     allow_static_override: bool | None = Field(default=None, alias="allowStaticOverride")
@@ -336,6 +381,8 @@ class NetworkCreate(BaseModel):
 class NetworkUpdate(BaseModel):
     """Update network payload builder constrained to MTN OpenStack-compatible fields."""
 
+    name: str | None = Field(default=None, min_length=1)
+
     display_name: str | None = Field(default=None, alias="displayName")
     labels: list[str] | None = None
     description: str | None = None
@@ -343,7 +390,7 @@ class NetworkUpdate(BaseModel):
     gateway: str | None = None
     dns_primary: str | None = Field(default=None, alias="dnsPrimary")
     dns_secondary: str | None = Field(default=None, alias="dnsSecondary")
-    vlan_id: int | None = Field(default=None, alias="vlanId")
+    vlan_id: int | None = Field(default=None, alias="vlanId", ge=1, le=4094)
     switch_id: str | None = Field(default=None, alias="switchId")
     pool_id: int | None = None
     allow_static_override: bool | None = Field(default=None, alias="allowStaticOverride")
@@ -363,6 +410,8 @@ class NetworkUpdate(BaseModel):
     def to_api_payload(self) -> dict[str, Any]:
         """Convert model to Morpheus API update payload."""
         network: dict[str, Any] = {}
+        if self.name is not None:
+            network["name"] = self.name
 
         if self.display_name is not None:
             network["displayName"] = self.display_name

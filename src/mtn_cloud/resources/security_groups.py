@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import warnings
+from collections.abc import Sequence
 from typing import Any, List, Literal
 
-from mtn_cloud.exceptions import NotFoundError
+from mtn_cloud.exceptions import MTNCloudError, NotFoundError
 from mtn_cloud.models.security_group import (
+    CloudRule,
     SecurityGroup,
     SecurityGroupCreate,
     SecurityGroupRule,
@@ -13,7 +16,10 @@ from mtn_cloud.models.security_group import (
     SecurityGroupRuleUpdate,
     SecurityGroupUpdate,
 )
-from mtn_cloud.resources.base import BaseResource
+from mtn_cloud.resources._cloud_rules import CloudRules
+from mtn_cloud.resources._defaults import scope_defaults
+from mtn_cloud.resources._network_scope import project_filter, project_scope
+from mtn_cloud.resources.base import BaseResource, wait_for
 
 
 class SecurityGroupsResource(BaseResource[SecurityGroup]):
@@ -37,14 +43,14 @@ class SecurityGroupsResource(BaseResource[SecurityGroup]):
             name="allow-ssh",
             direction="ingress",
             protocol="tcp",
-            port_range="22",
+            destination_port_range="22",
         )
         cloud.security_groups.create_rule(
             sg.id,
             name="allow-https",
             direction="ingress",
             protocol="tcp",
-            port_range="443",
+            destination_port_range="443",
         )
 
         # List all security groups
@@ -92,6 +98,34 @@ class SecurityGroupsResource(BaseResource[SecurityGroup]):
             **filters,
         )
 
+    def discover(
+        self,
+        *,
+        name: str | None = None,
+        resource_pool_id: int | None = None,
+        resource_pool: str | int | None = None,
+        use_default_project: bool = False,
+    ) -> List[SecurityGroup]:
+        """List exact matches, exposing a UUID and status for a single matching location."""
+        pool_id, cloud_id = project_filter(
+            self._http, resource_pool_id, resource_pool, use_default_project
+        )
+        rows = []
+        for group in self.iter_all(exact_name=name):
+            locations = [
+                loc
+                for loc in group.locations
+                if (pool_id is None or (loc.zone_pool and loc.zone_pool.id == pool_id))
+                and (cloud_id is None or (loc.zone and loc.zone.id == cloud_id))
+            ]
+            if pool_id is not None and not locations:
+                continue
+            external_id = locations[0].external_id if len(locations) == 1 else None
+            rows.append(
+                group.model_copy(update={"locations": locations, "external_id": external_id})
+            )
+        return sorted(rows, key=lambda g: g.id)
+
     def get(self, security_group_id: int) -> SecurityGroup:
         """
         Get a security group by ID (includes all rules).
@@ -102,9 +136,12 @@ class SecurityGroupsResource(BaseResource[SecurityGroup]):
         Returns:
             Security group with its rules
         """
-        return super().get(security_group_id)
+        group = super().get(security_group_id)
+        if group.id != security_group_id:
+            raise MTNCloudError("Security group ID does not match the request.")
+        return group
 
-    def get_by_name(self, name: str) -> SecurityGroup:
+    def get_by_name(self, name: str, *, resource_pool_id: int | None = None) -> SecurityGroup:
         """
         Get a security group by name.
 
@@ -117,16 +154,130 @@ class SecurityGroupsResource(BaseResource[SecurityGroup]):
         Raises:
             NotFoundError: If not found
         """
-        groups = self.list(name=name, max_results=1)
-        if not groups:
-            raise NotFoundError(resource_type="SecurityGroup", resource_id=name)
-        return groups[0]
+
+        def in_scope(group: SecurityGroup) -> bool:
+            if resource_pool_id is None:
+                return True
+            if any(
+                loc.zone_pool and loc.zone_pool.id == resource_pool_id for loc in group.locations
+            ):
+                return True
+            if not group.locations or any(
+                not loc.zone_pool or loc.zone_pool.id <= 0 for loc in group.locations
+            ):
+                raise MTNCloudError(f"Cannot verify project for security group {group.id}.")
+            return False
+
+        return self._get_exact(name, scope=in_scope)
+
+    def resolve_ids(
+        self,
+        groups: Sequence[str | int],
+        *,
+        cloud_id: int,
+        resource_pool_id: int,
+        include_default: bool = False,
+    ) -> List[int]:
+        """Resolve exact names or numeric IDs within one project's provisioning options."""
+        if any(type(i) is not int or i <= 0 for i in (cloud_id, resource_pool_id)):
+            raise ValueError("cloud_id and resource_pool_id must be positive integers.")
+        if isinstance(groups, (str, bytes)):
+            raise ValueError("Specify a sequence of security groups.")
+        options = self._http.get(
+            "/options/zoneSecurityGroup", params={"zoneId": cloud_id, "poolId": resource_pool_id}
+        ).get("data")
+        if not isinstance(options, list) or any(
+            not isinstance(row, dict)
+            or type(row.get("id")) is not int
+            or row["id"] <= 0
+            or not isinstance(row.get("name"), str)
+            for row in options
+        ):
+            raise MTNCloudError("Invalid security group options.")
+        ids = []
+        selectors: List[str | int] = ["default"] if include_default else []
+        for selector in [*selectors, *groups]:
+            if not (
+                isinstance(selector, str)
+                and selector.strip()
+                or type(selector) is int
+                and selector > 0
+            ):
+                raise ValueError("Use a security group name or positive ID.")
+            matches = {
+                row["id"]
+                for row in options
+                if selector in (row["id"], row["name"])
+                or (
+                    selector == "default"
+                    and (
+                        row["name"].lower() == "default"
+                        or row["name"].lower().endswith("-default-sg")
+                    )
+                )
+            }
+            if not matches:
+                raise NotFoundError(
+                    f"Security group {selector!r} not found in project {resource_pool_id}."
+                )
+            if len(matches) > 1:
+                raise ValueError(
+                    f"Security group {selector!r} is ambiguous in project {resource_pool_id}."
+                )
+            ids.append(matches.pop())
+        return list(dict.fromkeys(ids))
+
+    def _ensure_active(self, group: SecurityGroup, active: bool | None) -> SecurityGroup:
+        if active is not None and group.active != active:
+            self._http.put(f"{self._path}/{group.id}", json={"securityGroup": {"active": active}})
+            group = self.get(group.id)
+            if group.active != active:
+                raise MTNCloudError(f"Security group {group.id} did not confirm active={active}.")
+        return group
+
+    def wait_for_location(
+        self,
+        security_group_id: int,
+        *,
+        resource_pool_id: int,
+        timeout: float = 300,
+        poll_interval: float = 2,
+    ) -> SecurityGroup:
+        """Wait for one available cloud location in the expected project."""
+
+        def read() -> SecurityGroup | None:
+            try:
+                return self.get(security_group_id)
+            except NotFoundError:
+                return None
+
+        result = wait_for(
+            read,
+            lambda group: group is not None and self._located(group, resource_pool_id),
+            description=f"security group {security_group_id} placement",
+            timeout=timeout,
+            interval=poll_interval,
+        )
+        assert result is not None
+        return result
+
+    @staticmethod
+    def _located(group: SecurityGroup, project_id: int) -> bool:
+        if not CloudRules.location_ready(group):
+            return False
+        project = group.locations[0].zone_pool
+        if not project or project.id != project_id:
+            raise MTNCloudError(f"Security group {group.id} has a different project.")
+        return True
 
     def create(
         self,
         name: str,
         *,
         description: str | None = None,
+        active: bool | None = None,
+        cloud_id: int | None = None,
+        resource_pool_id: int | None = None,
     ) -> SecurityGroup:
         """
         Create a security group.
@@ -138,8 +289,41 @@ class SecurityGroupsResource(BaseResource[SecurityGroup]):
         Returns:
             Created security group
         """
-        model = SecurityGroupCreate(name=name, description=description)
-        return self._create(model.to_api_payload())
+        if active is None:
+            active = True
+        inherited = False
+        if cloud_id is None and resource_pool_id is None:
+            scope = scope_defaults(self._http)
+            if scope.group is not None and scope.resource_pool is not None:
+                project = project_scope(self._http)
+                cloud_id, resource_pool_id = project.cloud_id, project.id
+                inherited = True
+        model = SecurityGroupCreate(
+            name=name,
+            description=description,
+            active=active,
+            cloud_id=cloud_id,
+            resource_pool_id=resource_pool_id,
+        )
+        created = self._create(model.to_api_payload())
+        if created.id <= 0:
+            raise MTNCloudError(
+                "Security group creation returned no valid ID. Inspect inventory before retrying."
+            )
+        try:
+            group = self._ensure_active(created, active)
+            if (
+                inherited
+                and resource_pool_id is not None
+                and not self._located(group, resource_pool_id)
+            ):
+                return self.wait_for_location(
+                    group.id, resource_pool_id=resource_pool_id, timeout=30
+                )
+            return group
+        except MTNCloudError as error:
+            error.response = {"security_group_id": created.id}
+            raise
 
     def update(
         self,
@@ -147,6 +331,7 @@ class SecurityGroupsResource(BaseResource[SecurityGroup]):
         *,
         name: str | None = None,
         description: str | None = None,
+        active: bool | None = None,
     ) -> SecurityGroup:
         """
         Update a security group.
@@ -159,8 +344,22 @@ class SecurityGroupsResource(BaseResource[SecurityGroup]):
         Returns:
             Updated security group
         """
-        model = SecurityGroupUpdate(name=name, description=description)
-        return self._update(security_group_id, model.to_api_payload())
+        if active is None:
+            active = self.get(security_group_id).active
+            if active is None:
+                raise MTNCloudError(
+                    "Cannot determine current activation. Specify active explicitly."
+                )
+        model = SecurityGroupUpdate(name=name, description=description, active=active)
+        response = self._http.put(f"{self._path}/{security_group_id}", json=model.to_api_payload())
+        group = (
+            self._parse_item(response)
+            if "securityGroup" in response or "id" in response
+            else self.get(security_group_id)
+        )
+        if group.id != security_group_id:
+            raise MTNCloudError("Security group ID does not match the request.")
+        return self._ensure_active(group, active)
 
     def delete(self, security_group_id: int) -> bool:
         """
@@ -239,7 +438,7 @@ class SecurityGroupsResource(BaseResource[SecurityGroup]):
                 name="allow-ssh",
                 direction="ingress",
                 protocol="tcp",
-                port_range="22",
+                destination_port_range="22",
             )
 
             # Allow HTTPS from a specific CIDR
@@ -248,7 +447,7 @@ class SecurityGroupsResource(BaseResource[SecurityGroup]):
                 name="allow-https-corp",
                 direction="ingress",
                 protocol="tcp",
-                port_range="443",
+                destination_port_range="443",
                 source_type="cidr",
                 source="10.0.0.0/8",
             )
@@ -315,6 +514,11 @@ class SecurityGroupsResource(BaseResource[SecurityGroup]):
         Returns:
             Updated security group rule
         """
+        warnings.warn(
+            "MTN may reject in-place rule edits. Use explicit rule creation and removal instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         model = SecurityGroupRuleUpdate(
             name=name,
             direction=direction,
@@ -349,3 +553,40 @@ class SecurityGroupsResource(BaseResource[SecurityGroup]):
         path = f"{self._path}/{security_group_id}/rules/{rule_id}"
         self._http.delete(path)
         return True
+
+    def create_cloud_rule(
+        self,
+        security_group_id: int,
+        *,
+        remote: str,
+        protocol: Literal["tcp", "udp", "icmp"],
+        destination_port_range: str | None = None,
+        direction: Literal["ingress", "egress"] = "ingress",
+        ethertype: Literal["IPv4", "IPv6"] | None = None,
+        name: str = "",
+    ) -> CloudRule:
+        """Order and verify an enabled allow rule for a CIDR or project group UUID."""
+        return CloudRules(self._http).create(
+            self.get(security_group_id),
+            remote=remote,
+            protocol=protocol,
+            destination_port_range=destination_port_range,
+            direction=direction,
+            ethertype=ethertype,
+            name=name,
+        )
+
+    def get_cloud_rule(self, security_group_id: int, rule_id: str) -> CloudRule:
+        """Submit a list workflow to verify a catalog rule's ownership marker."""
+        rule = CloudRules(self._http).lookup(self.get(security_group_id), rule_id)
+        if not rule:
+            raise NotFoundError(resource_type="CloudRule", resource_id=rule_id)
+        return rule
+
+    def refresh_cloud_rule(self, rule: CloudRule) -> CloudRule:
+        """Check native synchronization without ordering. Keep the receipt on incomplete reads."""
+        return CloudRules.refresh(self.get(rule.security_group_id), rule)
+
+    def delete_cloud_rule(self, rule: CloudRule) -> bool:
+        """Recheck ownership and settings, then remove one managed rule."""
+        return CloudRules(self._http).delete(self.get(rule.security_group_id), rule)

@@ -18,7 +18,7 @@
 ### `get_by_name(name: str) -> Group`
 
 - Endpoint sequence:
-    - `GET /api/groups?name=<name>&max=1`
+    - `GET /api/groups?name=<name>` (paginated)
 - Returns: `Group`
 - Raises:
     - common API exceptions

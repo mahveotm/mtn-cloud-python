@@ -72,7 +72,7 @@ cloud.security_groups.create_rule(
     name="allow-ssh",
     direction="ingress",
     protocol="tcp",
-    port_range="22",
+    destination_port_range="22",
     source_type="cidr",
     source="200.200.113.15/32",   # restrict to your IP range
 )
@@ -99,14 +99,14 @@ Before creating resources, look up the valid IDs and codes for your account. The
 ```python
 # Group — also carries the cloud/zone IDs you need
 group = cloud.groups.get_by_name("MTNNG_CLOUD_AZ_1")
-cloud_id = group.cloud_ids[0]
+pool = cloud.projects.get_by_name("my-project", group=group.id)
+cloud_id = pool.cloud_id
 
 # Instance type — carries its own default_layout_id
 itype = cloud.instance_types.get_by_code("MTN-CS10")
 
 # Resource pool — the resource_pool_id, where the instance is hosted
-pools = cloud.instances.list_resource_pools(group=group.name)
-pool = cloud.instances.get_resource_pool("my-project", group=group.name)
+pools = cloud.projects.list(group=group.id, cloud_id=cloud_id)
 
 # Service plans — CPU/memory/storage tiers for this zone + layout
 plans = cloud.instances.list_service_plans(

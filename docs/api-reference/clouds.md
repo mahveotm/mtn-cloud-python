@@ -26,7 +26,7 @@
 ### `get_by_name(name: str) -> Cloud`
 
 - Endpoint sequence:
-    - `GET /api/zones?name=<name>&max=1`
+    - `GET /api/zones?name=<name>` (paginated)
 - Returns: `Cloud`
 - Raises:
     - common API exceptions

@@ -17,7 +17,7 @@ Docs: [mtn-cloud-python](https://mahveotm.github.io/mtn-cloud-python/)
 - Simple Pythonic API across core MTN Cloud resources
 - Typed Pydantic models with IDE autocomplete
 - Built-in retry behavior and timeout controls
-- Token or username/password authentication
+- Token, rotating token file or username/password authentication
 - Structured exceptions for better error handling
 - Examples for real-world automation scripts
 
@@ -29,6 +29,23 @@ On Python 3.16, installation may require a Rust toolchain to build `pydantic-cor
 ```bash
 pip install mtn-cloud
 ```
+
+The optional `mos` extra enables direct MTN Object Storage. Install `crypto` for TLS uploads and signed recovery checks. To try both from this checkout, run `python -m pip install -e ".[mos,crypto]"`.
+
+## Workflows in this checkout
+
+| Task | Start here |
+| --- | --- |
+| Compare Terraform fields with Python | [Coverage and differences](docs/terraform-parity.md) and [field-by-field CSV](docs/terraform-parity.csv) |
+| Preview project placement, attach disks and manage power schedules | [VM provisioning and settings](docs/api-reference/instances.md#explicit-vm-placement) |
+| Connect networks and route traffic | [Peering, IP pools and domains](docs/api-reference/network-services.md) and [load balancers and TLS](docs/api-reference/load-balancers.md) |
+| Inspect products, preview purchases and track delivery | [Catalog, applications and Kubernetes](docs/api-reference/catalog.md) |
+| Manage storage and check restore evidence | [Volumes](docs/api-reference/volumes.md), [MOS](docs/api-reference/mos.md), [backup jobs](docs/api-reference/backups.md) and [recovery](docs/api-reference/recovery.md) |
+| Schedule tasks and monitor services | [Automation](docs/api-reference/automation.md) and [monitoring](docs/api-reference/monitoring.md) |
+| Manage accounts, credentials and settings | [Identity and secrets](docs/api-reference/identity.md) and [administration](docs/api-reference/administration.md) |
+| Review a deployment | [Placement](docs/api-reference/placements.md), [access and activity](docs/api-reference/audits.md) and [VM exposure](docs/api-reference/exposure.md) |
+
+Catalog purchases require explicit confirmation. Keep the receipt to resume observation after a timeout. A completed order can leave billable infrastructure in place. Load balancer discovery runs MTN tasks, including when reading inventory.
 
 ## Documentation
 
@@ -98,16 +115,15 @@ print(group.id, group.name, group.cloud_ids)
 itype = cloud.instance_types.get_by_code("MTN-CS10")
 print(itype.code, itype.default_layout_id)
 
-# Resource pools — where the instance is hosted (the resource_pool_id)
-for pool in cloud.instances.list_resource_pools(group="MTNNG_CLOUD_AZ_1"):
-    print(pool.code, pool.name)
+# Pass cloud_id explicitly if the group has multiple clouds.
+for project in cloud.projects.list(group=group.id):
+    print(project.code, project.name)
 
-# Select the project whose plans you need.
-pool = cloud.instances.get_resource_pool("my-project", group=group.name)
+pool = cloud.projects.get_by_name("my-project", group=group.id)
 
 # Service plans — CPU/memory/storage tiers for this zone + layout
 for plan in cloud.instances.list_service_plans(
-    zone_id=group.cloud_ids[0],
+    zone_id=pool.cloud_id,
     layout_id=itype.default_layout_id,
     group_id=group.id,
     resource_pool_id=pool.code,
@@ -115,7 +131,7 @@ for plan in cloud.instances.list_service_plans(
     print(plan["id"], plan["name"])
 ```
 
-A **resource pool is required** to create an instance — it's where the VM is hosted. `provision()` (below) discovers it for you; or fetch one yourself with `cloud.instances.get_resource_pool("my-project", group="MTNNG_CLOUD_AZ_1")`.
+[Project discovery](docs/api-reference/projects.md) checks exact names and rejects ambiguous matches. For a read-only report of projects and VM counts, run `python examples/project_inventory.py --group operations --cloud-id 4` with your own group and cloud ID.
 
 ### 2. Create an Instance
 
@@ -125,7 +141,7 @@ The guided `provision()` resolves layout, plan, and resource pool from names —
 instance = cloud.instances.provision(
     name="web-01",
     type="MTN-CS10",                # type code
-    group="MTNNG_CLOUD_AZ_1",       # also used as the cloud/zone
+    group="MTNNG_CLOUD_AZ_1",       # add cloud_id for a multi-cloud group
     plan="G2S4",                    # plan name (or numeric id)
     resource_pool="my-project",     # pool name; auto-selected if the group has only one
 )
@@ -169,8 +185,10 @@ cloud.instances.delete(123, force=True, preserve_volumes=True)
 ```python
 group = cloud.groups.get_by_name("MTNNG_CLOUD_AZ_1")
 
+pool = cloud.projects.get_by_name("my-project", group=group.id)
+
 # List networks
-networks = cloud.networks.list(cloud_id=group.cloud_ids[0])
+networks = cloud.networks.list(cloud_id=pool.cloud_id)
 for n in networks[:5]:
     print(n.id, n.name, n.cidr)
 
@@ -179,11 +197,10 @@ net_type = next(
     t for t in cloud.networks.list_types(openstack_only=True)
     if t.code == "openstackPrivate"
 )
-pool = cloud.instances.get_resource_pool("my-project", group=group.name)
 
 new_network = cloud.networks.create(
     name="mtn-prod-net",
-    cloud_id=group.cloud_ids[0],
+    cloud_id=pool.cloud_id,
     group_id=group.id,
     type_id=net_type.id,
     resource_pool_id=pool.id,
@@ -219,7 +236,7 @@ cloud.security_groups.create_rule(
     name="allow-ssh",
     direction="ingress",
     protocol="tcp",
-    port_range="22",
+    destination_port_range="22",
 )
 
 cloud.security_groups.create_rule(
@@ -227,7 +244,7 @@ cloud.security_groups.create_rule(
     name="allow-https",
     direction="ingress",
     protocol="tcp",
-    port_range="443",
+    destination_port_range="443",
 )
 
 # Use the security group when provisioning
