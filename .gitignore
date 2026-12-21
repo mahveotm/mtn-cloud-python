@@ -118,4 +118,5 @@ config.local.yml
 # Local development
 .envrc
 .direnv/
+/internal/sdk-coverage/
 

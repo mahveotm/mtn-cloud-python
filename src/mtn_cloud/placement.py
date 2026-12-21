@@ -71,7 +71,7 @@ def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 class PlacementPolicy(BaseModel):
-    """An approved snapshot. Use load() to pin a provider policy file to a trusted digest."""
+    """An approved placement policy. Use load() to pin a JSON file to a trusted digest."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     tenant_id: ID

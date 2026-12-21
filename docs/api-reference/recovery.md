@@ -14,7 +14,7 @@ Creation waits for a new matching snapshot. Use `delete_snapshot(vm.id, point.id
 
 ## Check signed backup and drill records
 
-Install `mtn-cloud[crypto]`. Supply compact Ed25519 records produced by an independent verifier using the [provider's recovery record format](https://github.com/mahveotm/terraform-provider-mtncloud/blob/e1dd6646f8375c95c7472a3fc93b3558a3a41d29/docs/guides/snapshot-recovery.md). Obtain the public key and review challenge from an independent trusted source. The SDK checks the evidence without running a backup or a restore.
+Install `mtn-cloud[crypto]`. Ask an independent verifier for two compact JWS files signed with Ed25519, one for the backup and one for the restore drill. Obtain the public key and review challenge from an independent trusted source. The SDK checks the evidence without running a backup or a restore.
 
 ```python
 import os
@@ -32,6 +32,17 @@ print(review.ready, review.violations, review.unresolved)
 ```
 
 Records must agree on tenant, console, project, VM, disk IDs, backup series and review challenge. The VM and server must report matching disk inventories and a single root. The review checks freshness, isolation, checksums, application read success, recovery point and recovery time. Invalid signatures or scope raise an error. Incomplete observations make `ready` false.
+
+### Signed record format
+
+Each file can be up to 64 KiB. The protected header contains only `alg` and `typ`. Set `alg` to `Ed25519` and use the record type below. Encode the public key as unpadded base64url.
+
+Both payloads require `console_origin`, `tenant_id`, `project_id`, `instance_id`, `volume_ids`, `backup_id`, `point_id`, `review_id`, `issued_at` and `expires_at`. Include a time zone on every timestamp.
+
+| Header `typ` | Additional required fields |
+| --- | --- |
+| `mtncloud-backup-v1+jws` | `consistent_at`, `successful`, `independent` |
+| `mtncloud-drill-v1+jws` | `target_instance_id`, `isolated`, `expected_sha256`, `restored_sha256`, `application_read_ok`, `interrupted_at`, `recovered_through`, `validated_at` |
 
 ## Protect VM deletion
 

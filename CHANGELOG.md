@@ -16,7 +16,6 @@ This changelog covers published releases from 0.3.1 onward. See the
 
 - Rotating token files, client placement defaults, merged labels and tags, and configuration for pinned placement files and VM recovery policies.
 - Tenant-scoped plan and instance discovery, exact inventory filters, confirmed snapshot restore and digest-checked MOS file uploads.
-- Field comparison against Terraform provider `e1dd664` with Python targets and lifecycle differences.
 - Read-only project discovery with `cloud.projects`, project-scoped instance and network lookups, and a project inventory example.
 - Explicit primary and secondary VM networks, plan-sized disks, agent observation, floating addresses, power schedules and attachment updates.
 - IP pools, network domains, router updates, peering, cloud firewall rules, load balancers and TLS certificates.

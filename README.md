@@ -10,6 +10,8 @@ A Modern Python SDK for [MTN Cloud](https://console.cloud.mtn.ng) with typed mod
 
 Docs: [mtn-cloud-python](https://mahveotm.github.io/mtn-cloud-python/)
 
+To provision and manage infrastructure as code, see the [MTN Cloud Terraform provider](https://github.com/mahveotm/terraform-provider-mtncloud).
+
 > **Disclaimer:** Unofficial community project. Not affiliated with MTN Nigeria.
 
 ## Why You'll Like It
@@ -36,7 +38,6 @@ The optional `mos` extra enables direct MTN Object Storage. Install `crypto` for
 
 | Task | Start here |
 | --- | --- |
-| Compare Terraform fields with Python | [Coverage and differences](docs/terraform-parity.md) and [field-by-field CSV](docs/terraform-parity.csv) |
 | Preview project placement, attach disks and manage power schedules | [VM provisioning and settings](docs/api-reference/instances.md#explicit-vm-placement) |
 | Connect networks and route traffic | [Peering, IP pools and domains](docs/api-reference/network-services.md) and [load balancers and TLS](docs/api-reference/load-balancers.md) |
 | Inspect products, preview purchases and track delivery | [Catalog, applications and Kubernetes](docs/api-reference/catalog.md) |

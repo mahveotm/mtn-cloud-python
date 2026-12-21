@@ -18,7 +18,7 @@ The principal and tenant come from `/api/whoami`. An identity mismatch blocks th
 
 ## Pin a placement policy
 
-Use a trusted SHA-256 value supplied independently of the policy file. The SDK accepts the provider's JSON format. Each entry binds one group, cloud and project to its approved networks and storage endpoints.
+Use a trusted SHA-256 value supplied independently of the policy file. Each entry in the JSON policy binds one group, cloud and project to its approved networks and storage endpoints.
 
 ```json
 {

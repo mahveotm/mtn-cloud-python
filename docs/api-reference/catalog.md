@@ -34,7 +34,7 @@ for code in ("nfs12", "smb12"):
     print(code, [(choice.name, choice.value) for choice in choices])
 ```
 
-An empty client list allows all IP addresses according to the [provider's file storage guide](https://github.com/mahveotm/terraform-provider-mtncloud/blob/e1dd6646f8375c95c7472a3fc93b3558a3a41d29/docs/guides/file-storage.md). The form describes available settings. It cannot confirm an existing export's owner, quota or current access list.
+**An empty client list allows all IP addresses.** The form shows available settings. Check the existing export in the MTN console to verify its owner, quota and current access list.
 
 ## Prepare a purchase
 
@@ -69,7 +69,7 @@ preview = cloud.catalog_orders.preview(order)
 print(preview)
 ```
 
-`DatabaseOrder` enables `require_ssl`, `use_host_ssl` and `auto_security_updates` by default. Set `use_host_ssl=False` and `auto_security_updates=False` explicitly to match the Terraform defaults for those flags.
+`DatabaseOrder` enables `require_ssl`, `use_host_ssl` and `auto_security_updates` by default.
 
 Pass creation passwords directly with `database_password` for a standalone SQL user or `admin_password` for MongoDB, managed databases, Boost Cache and messaging. The SDK wraps these values in `SecretStr` and excludes them from printed orders and model dumps. Use `BoostCacheOrder.from_env(**fields)` to read `MTN_CLOUD_BOOST_CACHE_PASSWORD` when constructing the order. The SQL, MongoDB, managed database and messaging order classes offer the same factory. SQL and messaging orders select the product from `engine`. You can supply a suffixed name such as `password_env="MTN_CLOUD_MYSQL_PASSWORD_DEV"` on a MySQL order. The suffix accepts uppercase letters, digits and underscores. Use only one password source. Changing the variable does not rotate a provisioned password.
 

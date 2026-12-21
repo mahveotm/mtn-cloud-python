@@ -24,7 +24,7 @@ _ACCESS = {"full", "full_decrypted", "read", "user", "none"}
 
 
 def _digest(evidence: object) -> str:
-    """Retain the provider's evidence field names, ordering and compact JSON encoding."""
+    """Hash the evidence as compact JSON, preserving field names and order."""
     return hashlib.sha256(json.dumps(evidence, separators=(",", ":")).encode()).hexdigest()
 
 
