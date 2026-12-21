@@ -7,7 +7,18 @@ root=$PWD
 version=$(python -I -c 'import runpy; print(runpy.run_path("src/mtn_cloud/_version.py")["__version__"])')
 if [[ ${GITHUB_EVENT_NAME:-} == release || ${PUBLISH_TARGET:-} == pypi || ${GITHUB_REF:-} == refs/tags/* ]]; then
     if [[ ${GITHUB_REF:-} != "refs/tags/v$version" ]]; then
-        echo "Production and tag builds require refs/tags/v$version" >&2
+        {
+            printf 'Selected Git ref is %s. Package version is %s.\n' "${GITHUB_REF:-<unset>}" "$version"
+            if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+                printf '::error title=Package version and Git ref mismatch::'
+            fi
+            printf 'PyPI and tag builds require refs/tags/v%s. Start a new run on that tag or use TestPyPI from main.\n' "$version"
+            if [[ ${PUBLISH_TARGET:-} == pypi || ${GITHUB_EVENT_NAME:-} == release ]]; then
+                printf 'For PyPI, confirm that tag v%s points to the intended commit, then run\n' "$version"
+                printf '  gh workflow run publish.yml --ref v%s -f target=pypi\n' "$version"
+            fi
+            printf 'For TestPyPI, run\n  gh workflow run publish.yml --ref main -f target=testpypi\n'
+        } >&2
         exit 1
     fi
 fi

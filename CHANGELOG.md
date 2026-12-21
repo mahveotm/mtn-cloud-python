@@ -10,6 +10,13 @@ This changelog covers published releases from 0.3.1 onward. See the
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-21
+
+### Changed
+
+- Package verification now reports the selected Git ref, the required version tag and how to start a new publishing run. Production still requires an exact tag match.
+- Documented manual TestPyPI and PyPI publishing, clarified SDK configuration defaults and added the signed recovery record format.
+
 ## [0.5.0] - 2026-12-21
 
 ### Added
@@ -140,7 +147,8 @@ commit `e8775e0` immediately after the tag.
 - Network-type discovery requests up to 500 entries so OpenStack types beyond
   the default first page can be found.
 
-[Unreleased]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.4.1...v0.4.2

@@ -468,9 +468,50 @@ are needed.
 CI runs on pull requests, pushes to main and dev, and Mondays at 00:00 UTC.
 Use the **Test / check** result for branch protection. Publishing reruns CI
 on the selected commit and uses the verified artifacts from that run.
-Manual dispatch defaults to TestPyPI. Production publishing requires a
-release tag matching `v` plus the package version, including manual runs.
-Keep the PyPI and TestPyPI trusted publishing environments separate.
+
+### Manual publishing
+
+The [Publish to PyPI workflow](https://github.com/mahveotm/mtn-cloud-python/actions/workflows/publish.yml)
+supports manual runs without a GitHub release. Pushing a tag alone does
+not publish a package. Publishing a GitHub release also triggers production
+publishing, so choose one route per version.
+
+Run the commands below from the repository root with the
+[GitHub CLI](https://cli.github.com/manual/gh_workflow_run) signed in to an
+account with write access.
+
+**TestPyPI** is the default target. In GitHub Actions, open **Publish to PyPI**,
+choose **Run workflow**, select `main` and leave the target set to `testpypi`.
+The equivalent command is
+
+```bash
+gh workflow run publish.yml --ref main -f target=testpypi
+```
+
+**Production PyPI** requires a pushed tag named `v` followed by the exact
+package version. For example, to publish `0.5.1`, first check that the signed
+tag points to the intended commit and contains that version.
+
+```bash
+git fetch origin --tags
+git verify-tag v0.5.1
+git log -1 --oneline v0.5.1
+git show v0.5.1:src/mtn_cloud/_version.py
+```
+
+Once verified, start the production run using the tag as the workflow ref.
+Replace `v0.5.1` throughout with the tag for your release.
+
+```bash
+gh workflow run publish.yml --ref v0.5.1 -f target=pypi
+```
+
+If verification reports a ref mismatch, start a **new run** with the correct
+ref. Rerunning the failed job keeps its original ref. Check the verification
+and upload jobs in Actions, then confirm the version on
+[TestPyPI](https://test.pypi.org/project/mtn-cloud/) or
+[PyPI](https://pypi.org/project/mtn-cloud/). Keep the two trusted publishing
+environments separate.
 
 ## License
 

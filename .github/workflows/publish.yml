@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Publish target'
+        description: 'Publish target (PyPI requires the matching version tag, TestPyPI accepts main)'
         required: true
         default: 'testpypi'
         type: choice
