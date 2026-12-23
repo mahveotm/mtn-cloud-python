@@ -221,3 +221,68 @@ def test_external_discovery_requires_unambiguous_cloud(mock_http: MagicMock) -> 
     with pytest.raises(ValueError, match="set cloud_id explicitly"):
         RoutersResource(mock_http).list_external_networks(group="group", resource_pool="project")
     mock_http.get.assert_called_once()
+
+
+def test_gateway_detach_preserves_internal_subnet(sdk, mock_http):
+    internal = {"network": {"id": 2}}
+    gateway = {"network": {"id": 3}}
+    original = dict(ROUTER, enabled=True, externalNetwork={"id": 3}, interfaces=[internal, gateway])
+    updated = dict(ROUTER, enabled=True, interfaces=[internal])
+    net = {"network": {"id": 2, "subnets": [{"id": 5}]}}
+    mock_http.get.side_effect = [
+        {"networkRouter": original},
+        net,
+        {"networkRouter": updated},
+        net,
+        {"networkRouter": updated},
+        {"network": {"id": 2, "labels": ["pcx-group:app"]}},
+    ]
+    assert sdk.routers.update(42, detach_gateway=True).external_network is None
+    assert mock_http.put.call_args.kwargs["json"]["networkRouter"] == {
+        "interfaces": {"networkSubnet": {"id": [5]}},
+        "externalNetwork": None,
+        "enabled": True,
+    }
+    with pytest.raises(ValueError, match="peering"):
+        sdk.routers.delete(42)
+    mock_http.delete.assert_not_called()
+
+
+def test_router_update_requires_verified_interfaces(sdk, mock_http):
+    routers = sdk.routers
+    with pytest.raises(ValueError, match="attach"):
+        routers.update(42, detach_gateway=True, external_network_id=3)
+    with pytest.raises(ValueError, match="subnet"):
+        routers.update(42, internal_subnet_ids=[])
+    mock_http.get.side_effect = [
+        {"networkRouter": ROUTER},
+        {"networkRouter": dict(ROUTER, enabled=True)},
+        {"networkRouter": dict(ROUTER, enabled=True, interfaces=[{"network": {"id": 2}}])},
+        {"network": {"id": 2, "subnets": [{"id": 2}, {"id": 3}]}},
+    ]
+    for reason in ("enabled", "inventory", "uniquely"):
+        with pytest.raises(MTNCloudError, match=reason):
+            routers.update(42, enabled=None)
+    mock_http.put.assert_not_called()
+
+
+def test_router_provision_and_discovery_use_internal_networks(mock_http, sdk):
+    prepare_create(mock_http)
+    types = list(mock_http.get.side_effect)
+    site = {"group": {"id": 621, "cloudIds": [4]}}
+    networks = {"networks": [{"id": 7, "zone": {"id": 4}}]}
+    internal = dict(ROUTER, interfaces=[{"network": {"id": 7}}])
+    gateway = dict(internal, id=43, externalNetwork={"id": 7})
+    mock_http.get.side_effect = [
+        site,
+        {"data": [{"id": 213, "name": "dev"}]},
+        *types,
+        networks,
+        {"networkRouters": [ROUTER, gateway]},
+        {"networkRouter": internal},
+    ]
+    created = sdk.routers.provision(
+        "app", group=621, resource_pool="dev", internal_subnet_ids=[4112]
+    )
+    assert created.id == 42
+    assert [r.id for r in sdk.routers.discover(cloud_id=4)] == [42]

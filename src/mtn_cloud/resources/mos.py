@@ -14,7 +14,7 @@ from mtn_cloud.exceptions import ForbiddenError, MTNCloudError, NotFoundError, R
 from mtn_cloud.http import HTTPClient
 from mtn_cloud.models.mos import MOSAccess, MOSObject
 from mtn_cloud.placement import https_origin
-from mtn_cloud.resources.base import wait_for
+from mtn_cloud.resources.base import validate_polling, wait_for
 from mtn_cloud.resources.identity import CypherResource
 
 _LIMIT = 16 * 1024 * 1024
@@ -230,6 +230,7 @@ class MOSSession:
         return owned
 
     def create_bucket(self, bucket: str, *, timeout: float = 120) -> bool:
+        validate_polling(timeout)
         if self.bucket_exists(bucket):
             raise ResourceConflictError("Bucket already exists")
         self._call("create_bucket", Bucket=bucket)
@@ -242,6 +243,7 @@ class MOSSession:
         return True
 
     def delete_bucket(self, bucket: str, *, timeout: float = 120) -> bool:
+        validate_polling(timeout)
         if not self.bucket_exists(bucket):
             return False
         listing = self._call("list_objects_v2", Bucket=bucket, MaxKeys=1)

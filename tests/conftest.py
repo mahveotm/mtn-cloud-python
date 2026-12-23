@@ -2,12 +2,11 @@
 
 from collections.abc import Mapping
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
 from mtn_cloud import MTNCloud, MTNCloudConfig
-from mtn_cloud.http import HTTPClient
 
 
 def nested_value(data: Mapping[str, Any], path: str) -> Any:
@@ -34,28 +33,35 @@ def mock_config():
         token="test-token-12345",
         url="https://test.cloud.mtn.ng",
         timeout=10,
-        verify_ssl=False,
+        verify_ssl=True,
     )
 
 
 @pytest.fixture
-def mock_http_client(mock_config):
-    """Create a mocked HTTP client."""
-    with patch.object(HTTPClient, "_create_session") as mock_session:
-        mock_session.return_value = MagicMock()
-        client = HTTPClient(mock_config)
-        client._token = "test-token-12345"
+def sdk(mock_config, mock_http, monkeypatch):
+    """Keep the real managers, authentication guards and locks. Mock only I/O."""
+    with MTNCloud(config=mock_config) as client:
+        for method in ("get", "post", "put", "delete", "verify_tenant"):
+            monkeypatch.setattr(client._http, method, getattr(mock_http, method))
         yield client
 
 
 @pytest.fixture
-def cloud_client(mock_config, mock_http_client):
-    """Create a MTNCloud client with mocked HTTP."""
-    with patch("mtn_cloud.client.HTTPClient") as MockHTTP:
-        MockHTTP.return_value = mock_http_client
-        client = MTNCloud(config=mock_config)
-        client._http = mock_http_client
-        yield client
+def immediate_polling(monkeypatch):
+    """Each mocked read advances the workflow without a real delay."""
+    monkeypatch.setattr("mtn_cloud.resources.base.time.sleep", lambda _: None)
+
+
+@pytest.fixture
+def managed_api(mock_http, sdk):
+    """Model single-record endpoints that return the submitted envelope plus its ID."""
+
+    def respond(path, *, json, **kwargs):
+        ((key, row),) = json.items()
+        return {key: dict(row, id=1)}
+
+    mock_http.post.side_effect = mock_http.put.side_effect = respond
+    return sdk
 
 
 # Sample API responses for testing

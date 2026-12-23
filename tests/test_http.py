@@ -414,3 +414,132 @@ def test_guarded_write_rejects_an_unexpected_tenant_before_submission() -> None:
         client.delete("/instances/5")
     session.request.assert_called_once()
     assert session.request.call_args.kwargs["url"].endswith("/whoami")
+
+
+def test_refused_file_token_must_change_before_reverification(tmp_path):
+    path = tmp_path / "token"
+    client = HTTPClient(MTNCloudConfig(token_file=path, allowed_principal_ids=[7]))
+    session = MagicMock()
+    client._session = session
+    for data in (b"x" * 65537, b"two tokens"):
+        path.write_bytes(data)
+        with pytest.raises(AuthenticationError, match="one bearer"):
+            client.verify_tenant()
+    session.request.assert_not_called()
+    path.write_text("rejected")
+    session.request.return_value = response(401)
+    with pytest.raises(AuthenticationError, match="has not changed"):
+        client.verify_tenant()
+    session.request.assert_called_once()
+    path.write_text("renewed")
+    session.request.return_value = response(200, {"user": {"id": 8, "account": {"id": 4}}})
+    with pytest.raises(ForbiddenError, match="principal"):
+        client.verify_tenant()
+
+
+def test_verified_tenant_and_principal_require_positive_ids():
+    client, session = client_with_response(
+        response(200, {"user": {"id": False, "account": {"id": 4}}})
+    )
+    with pytest.raises(AuthenticationError, match="principal"):
+        client.verify_tenant()
+    session.request.return_value = response(200, {"user": {"id": 7, "account": {"id": 4}}})
+    assert client.verify_tenant(4) == 4
+    with pytest.raises(ForbiddenError, match="tenant"):
+        client.verify_tenant(5)
+    assert session.request.call_count == 2
+
+
+def test_password_auth_rejection_does_not_replay_mutation():
+    client, session = client_with_response(response(401), password="private")
+    with pytest.raises(AuthenticationError):
+        client.put("groups/1", json={"name": "ops"})
+    session.request.assert_called_once()
+    assert session.request.call_args.kwargs["url"].endswith("/groups/1")
+    session.post.side_effect = [
+        response(403, {"message": "denied private"}),
+        response(200, {"access_token": ""}),
+        requests.ConnectionError("private"),
+    ]
+    for reason in ("denied", "valid access token", "request failed"):
+        with pytest.raises(AuthenticationError, match=reason) as exc:
+            client.authenticate()
+        assert "private" not in str(exc.value)
+
+
+def test_sensitive_transport_omits_details_and_preserves_timeout():
+    client, session = client_with_response(response(200))
+    session.request.side_effect = [requests.Timeout("private"), requests.ConnectionError("private")]
+    with pytest.raises(TimeoutError) as exc:
+        client.get("/instances/1", timeout=2)
+    assert exc.value.timeout == 2 and "private" not in str(exc.value)
+    with pytest.raises(MTNCloudError, match="sensitive request") as exc:
+        client.post("/catalog/orders", sensitive=True)
+    assert "private" not in str(exc.value)
+
+
+def test_sensitive_quota_retains_only_structured_evidence():
+    client, session = client_with_response(
+        response(
+            402,
+            {
+                "current": 3,
+                "limit": 2,
+                "quotaType": "instances",
+                "errors": {
+                    "policyErrorMessage": "private exceeds price policy limit by NGN 1,200.00"
+                },
+            },
+        )
+    )
+    with pytest.raises(QuotaExceededError, match="instances quota exceeded") as exc:
+        client.post("/instances")
+    assert (exc.value.quota_type, exc.value.current, exc.value.limit) == ("instances", 3, 2)
+    assert "NGN 1,200.00" in exc.value.response["message"]
+    assert "private" not in str(exc.value.response)
+    session.request.return_value = response(
+        402,
+        {
+            "current": True,
+            "quotaType": "bad value",
+            "errors": {"policyErrorMessage": "price policy private"},
+        },
+    )
+    with pytest.raises(QuotaExceededError, match="price policy rejected") as exc:
+        client.post("/instances")
+    assert exc.value.quota_type is None and exc.value.current is None
+
+
+def test_debug_multipart_redaction_and_session_cleanup(caplog):
+    from pydantic import SecretStr
+
+    client, session = client_with_response(response(200, {}), debug=True)
+    with client, caplog.at_level(logging.DEBUG):
+        client.post(
+            "/upload",
+            files={"file": b"private"},
+            data={"note": SecretStr("private"), "blob": b"private", "description": "x" * 5000},
+        )
+        with pytest.raises(ValueError, match="authorization"):
+            client.patch("/upload", headers={"aUtHoRiZaTiOn": "private"})
+    assert "private" not in caplog.text and "truncated" in caplog.text
+    assert "Multipart fields" in caplog.text
+    session.close.assert_called_once()
+    session.request.assert_called_once()
+
+
+def test_html_success_and_field_error_formats():
+    client, session = client_with_response(response(200, "<html>login", content_type="text/html"))
+    with pytest.raises(MTNCloudError, match="Unexpected HTML"):
+        client.get("/groups")
+    session.request.return_value = response(
+        400,
+        {"errors": {"name": ["required", "short"], "id": {"msg": "invalid"}, "zone": "missing"}},
+    )
+    with pytest.raises(ValidationError, match="name: required, short; id: invalid; zone: missing"):
+        client.patch("/groups")
+    session.request.return_value = response(
+        400, {"errors": [{"message": "bad"}, {"message": "missing"}]}
+    )
+    with pytest.raises(ValidationError, match="bad; missing"):
+        client.patch("/groups")

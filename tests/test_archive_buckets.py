@@ -553,3 +553,33 @@ class TestArchiveBucketsResource:
 
         assert deleted is True
         mock_http.delete.assert_called_with("/archives/files/5338")
+
+
+def test_archive_account_and_public_access_updates(sdk, mock_http):
+    buckets = sdk.archive_buckets
+    row = {"archiveBucket": SAMPLE_ARCHIVE_BUCKET}
+    mock_http.get.side_effect = [
+        {"archiveBuckets": [SAMPLE_ARCHIVE_BUCKET]},
+        row,
+        {"archiveFiles": [SAMPLE_ARCHIVE_FILE]},
+    ]
+    mock_http.post.return_value = mock_http.put.return_value = row
+    name = SAMPLE_ARCHIVE_BUCKET["name"]
+    buckets.create(name, storage_provider_id=113, account_id=1, description="test")
+    assert mock_http.post.call_args.kwargs["json"]["archiveBucket"]["accounts"] == {"id": 1}
+    bucket = buckets.get_by_name(name)
+    assert buckets.get(bucket.id) == bucket
+    buckets.update(
+        bucket.id, name="new", account_id=2, description="", visibility="private", is_public=False
+    )
+    assert mock_http.put.call_args.kwargs["json"]["archiveBucket"] == {
+        "name": "new",
+        "accounts": {"id": 2},
+        "description": "",
+        "visibility": "private",
+        "isPublic": False,
+    }
+    buckets.update(bucket.id, description="ops")
+    assert mock_http.put.call_args.kwargs["json"] == {"archiveBucket": {"description": "ops"}}
+    assert buckets.list_files(bucket_name=name, name="test.txt", phrase="test")[0].id == 5338
+    assert buckets.delete(bucket.id)

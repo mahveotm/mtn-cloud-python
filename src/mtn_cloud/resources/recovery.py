@@ -20,7 +20,7 @@ from mtn_cloud.models.snapshot import Snapshot
 from mtn_cloud.placement import ID, _unique, https_origin
 from mtn_cloud.resources._managed import positive_id
 from mtn_cloud.resources.backups import BackupsResource
-from mtn_cloud.resources.base import BaseResource, wait_for
+from mtn_cloud.resources.base import BaseResource, validate_polling, wait_for
 
 
 class _Claims(BaseModel):
@@ -269,6 +269,7 @@ class RecoveryResource:
     def create_snapshot(
         self, instance_id: int, name: str, description: str | None, timeout: float
     ) -> Snapshot:
+        validate_polling(timeout)
         with self._http.recovery_locks[positive_id(instance_id)]:
             self._stable(instance_id)
             before = self.snapshots(instance_id)
@@ -323,6 +324,7 @@ class RecoveryResource:
         expected_name: str | None = None,
         timeout: float = 600,
     ) -> bool:
+        validate_polling(timeout)
         with self._http.recovery_locks[positive_id(instance_id)]:
             self._stable(instance_id, stopped=revert)
             snap = next((s for s in self.snapshots(instance_id) if s.id == snapshot_id), None)

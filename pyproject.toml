@@ -128,3 +128,11 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["mtn_cloud"]
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
