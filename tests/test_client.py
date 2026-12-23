@@ -149,33 +149,15 @@ class TestMTNCloudResources:
 
         assert isinstance(getattr(cloud, property_name), resource_type)
 
-    @pytest.mark.parametrize(
-        "property_name",
-        [
-            "instances",
-            "instance_types",
-            "networks",
-            "routers",
-            "groups",
-            "projects",
-            "clouds",
-            "plans",
-            "storage_buckets",
-            "archive_buckets",
-            "security_groups",
-            "backups",
-            "virtual_images",
-        ],
-    )
-    def test_resource_property_is_cached(
-        self,
-        patched_http_client: MagicMock,
-        property_name: str,
-    ) -> None:
-        """Cache service resource managers per client."""
-        cloud = MTNCloud(token="test")
-
-        assert getattr(cloud, property_name) is getattr(cloud, property_name)
+    def test_resource_property_is_cached(self, patched_http_client: MagicMock) -> None:
+        """Each public manager retains its own state for exactly one client."""
+        first, second = MTNCloud(token="one"), MTNCloud(token="two")
+        for name, descriptor in vars(MTNCloud).items():
+            if not isinstance(descriptor, property) or name in {"config", "api_url"}:
+                continue
+            manager = getattr(first, name)
+            assert getattr(first, name) is manager, name
+            assert getattr(second, name) is not manager, name
 
 
 class TestMTNCloudContextManager:
@@ -267,3 +249,13 @@ class TestMTNCloudPing:
         patched_http_client.return_value = mock_http
 
         assert MTNCloud(token="test").ping() is False
+
+
+def test_token_file_configuration_and_repr(tmp_path, monkeypatch):
+    monkeypatch.delenv("MTN_CLOUD_TOKEN", raising=False)
+    path = tmp_path / "token"
+    path.write_text("test-sensitive")
+    with MTNCloud(token_file=path, timeout=12) as client:
+        assert client.config.get_auth_method() == "token_file"
+        assert client.config.timeout == 12 and client.api_url.startswith(client.config.url)
+        assert "test-sensitive" not in repr(client)

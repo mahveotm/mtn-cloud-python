@@ -6,7 +6,7 @@ from typing import Any
 
 from mtn_cloud.exceptions import MTNCloudError, NotFoundError, ResourceConflictError
 from mtn_cloud.models.volume import Datastore, StorageServer, StorageVolume, StorageVolumeType
-from mtn_cloud.resources.base import BaseResource, wait_for
+from mtn_cloud.resources.base import BaseResource, validate_polling, wait_for
 
 GIB = 1 << 30
 
@@ -108,6 +108,7 @@ class VolumesResource(BaseResource[StorageVolume]):
         timeout: float = 600,
     ) -> StorageVolume:
         """Create a detached volume. Size is expressed in whole GiB."""
+        validate_polling(timeout)
         if (
             not name.strip()
             or type(size_gb) is not int
@@ -141,6 +142,7 @@ class VolumesResource(BaseResource[StorageVolume]):
         return self._wait(expected, timeout)
 
     def grow(self, volume: StorageVolume, *, size_gb: int, timeout: float = 600) -> StorageVolume:
+        validate_polling(timeout)
         current = self._verified(volume)
         if (
             type(size_gb) is not int
@@ -158,6 +160,7 @@ class VolumesResource(BaseResource[StorageVolume]):
 
     def delete(self, volume: StorageVolume, *, delete_volume_id: int, timeout: float = 600) -> bool:
         """Require separate confirmation before permanently removing a detached disk."""
+        validate_polling(timeout)
         if (
             type(delete_volume_id) is not int
             or delete_volume_id <= 0
@@ -210,6 +213,7 @@ class VolumesResource(BaseResource[StorageVolume]):
         return True
 
     def _link(self, volume: StorageVolume, server_id: int, attach: bool, timeout: float) -> bool:
+        validate_polling(timeout)
         current = self._verified(volume)
         if current.status not in {"provisioned", "available"}:
             raise ResourceConflictError("Volume is not ready")

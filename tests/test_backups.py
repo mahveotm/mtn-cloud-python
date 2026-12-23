@@ -161,3 +161,51 @@ class TestBackupsResource:
         resource.execute_job(8)
 
         mock_http.post.assert_called_with("/backups/jobs/8/execute")
+
+
+def test_job_settings_and_removal_require_verified_code(sdk, mock_http):
+    from mtn_cloud.exceptions import NotFoundError, ResourceConflictError
+
+    api = sdk.backups
+    job = {
+        "id": 1,
+        "code": "daily",
+        "name": "app",
+        "retentionCount": 3,
+        "schedule": {"id": 2},
+        "backups": [{"id": 9}],
+    }
+    updated = dict(job, schedule=None, backups=[])
+    mock_http.post.return_value = {"job": job}
+    mock_http.get.side_effect = [
+        {"job": job},
+        {"job": job},
+        {"job": job},
+        {"job": updated},
+        {"job": updated},
+        {"job": updated},
+        NotFoundError("gone"),
+    ]
+    assert api.create_job("app", code="daily", retention_count=3, schedule_id=2).backup_ids == [9]
+    with pytest.raises(ResourceConflictError):
+        api.delete_job(1, code="daily")
+    assert (
+        api.update_job(1, name="app", code="daily", retention_count=3, schedule_id=None).schedule
+        is None
+    )
+    assert mock_http.put.call_args.kwargs["json"]["job"]["scheduleId"] is None
+    with pytest.raises(ResourceConflictError, match="code"):
+        api.update_job(1, name="app", code="other", retention_count=2, schedule_id=None)
+    assert api.delete_job(1, code="daily")
+    mock_http.delete.assert_called_once_with("/backups/jobs/1")
+
+
+def test_job_creation_never_retries_unknown_receipt(sdk, mock_http):
+    from mtn_cloud.exceptions import MTNCloudError
+
+    mock_http.post.return_value = {"success": True}
+    with pytest.raises(ValueError, match="retention"):
+        sdk.backups.create_job("app", code="daily", retention_count=0)
+    with pytest.raises(MTNCloudError, match="unconfirmed"):
+        sdk.backups.create_job("app", code="daily", retention_count=1)
+    mock_http.post.assert_called_once()

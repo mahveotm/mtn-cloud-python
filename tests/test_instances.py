@@ -650,12 +650,9 @@ class TestProvision:
         with pytest.raises(ValidationError, match="alpha"):
             resource._resolve_provision_pool(None, _provision_group())
 
-    def test_provision_dry_run_resolves_config(
-        self, resource: InstancesResource, mock_http: MagicMock
-    ) -> None:
-        """dry_run returns the resolved config without creating anything."""
-
-        def route(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    @pytest.fixture
+    def provisioning_api(self, mock_http):
+        def route(path: str, params: dict[str, Any] | None = None, **kwargs: Any) -> dict[str, Any]:
             if path.startswith("/groups"):
                 return {"groups": [{"id": 621, "name": "MTNNG_CLOUD_AZ_1", "zones": [{"id": 4}]}]}
             if path.startswith("/instance-types"):
@@ -693,6 +690,72 @@ class TestProvision:
             raise AssertionError(f"Unexpected path: {path}")
 
         mock_http.get.side_effect = route
+        return mock_http
+
+    def test_provision_waits_for_floating_ip_and_final_power_state(self, provisioning_api, sdk):
+        http = provisioning_api
+        group = "MTNNG_CLOUD_AZ_1"
+        args = {
+            "name": "web",
+            "group": group,
+            "type": "MTN-CS10",
+            "plan": "G2S4",
+            "network_id": 8,
+            "floating_ip_pool": "public",
+        }
+        routes = {
+            "networkRouters": [
+                {
+                    "id": 1,
+                    "externalNetwork": {"id": 3, "name": "public"},
+                    "interfaces": [{"network": {"id": 8}}],
+                }
+            ]
+        }
+        active = {"instance": {"id": 1, "status": "running", "externalIp": "192.0.2.3"}}
+        states = iter([active, active, {"instance": {"id": 1, "status": "stopped"}}])
+        original = http.get.side_effect
+
+        def get(path, **kwargs):
+            if path == "/networks/routers":
+                return routes
+            if path.endswith("openstackFloatingIpOptions"):
+                return {"data": [{"name": "public", "value": "pool-3"}]}
+            if path == "/instances/1":
+                return next(states)
+            return original(path, **kwargs)
+
+        http.get.side_effect = get
+        http.post.return_value = {"instance": {"id": 1}}
+        result = sdk.instances.provision(**args, power_state="stopped")
+        assert result.is_stopped
+        config = http.post.call_args.kwargs["json"]["config"]
+        assert config["noAgent"] is False and config["osExternalNetworkId"] == "pool-3"
+        http.put.assert_called_once_with("/instances/1/stop", params={"server": "true"})
+
+    def test_conflicting_provision_inputs_never_submit(self, provisioning_api, sdk):
+        args = {"name": "web", "group": "MTNNG_CLOUD_AZ_1", "type": "MTN-CS10", "plan": "G2S4"}
+        provision = sdk.instances.provision
+        with pytest.raises(ValidationError, match="wait=True"):
+            provision(**args, power_state="running", wait=False)
+        with pytest.raises(ValidationError, match="resource_pool"):
+            provision(**args, options={"resourcePoolId": 3})
+        with pytest.raises(ValidationError, match="network_id"):
+            provision(**args, additional_network_ids=[8])
+        with pytest.raises(ValidationError, match="one VM"):
+            provision(**args, network_id=8, copies=2)
+        with pytest.raises(ValidationError, match="floating address"):
+            provision(
+                **args, network_id=8, floating_ip_pool="public", os_external_network_id="pool-3"
+            )
+        provisioning_api.post.assert_not_called()
+
+    def test_provision_dry_run_resolves_config(
+        self, resource: InstancesResource, provisioning_api: MagicMock
+    ) -> None:
+        """dry_run returns the resolved config without creating anything."""
+
+        mock_http = provisioning_api
 
         config = resource.provision(
             name="web-01",
@@ -791,3 +854,44 @@ def test_service_plan_discovery_normalizes_numeric_pool(resource, mock_http):
         "/instances/service-plans",
         params={"zoneId": 4, "layoutId": 309, "siteId": 621, "resourcePoolId": "pool-230"},
     )
+
+
+def test_create_payload_retains_explicit_workflow_settings(create_kwargs):
+    payload = InstanceCreate(
+        **create_kwargs,
+        description="batch",
+        environment="dev",
+        tags=[{"name": "app", "value": "batch"}],
+        copies=2,
+        shutdown_days=3,
+        create_backup=False,
+        workflow_id=10,
+        security_groups=["web"],
+        ports=[{"port": 443}],
+        options={"noAgent": True},
+        network_interfaces=[InstanceNetwork(primary_interface=True, network_id="network-8")],
+    ).to_api_payload()
+    assert payload["config"]["createBackup"] is False and payload["config"]["shutdownDays"] == "3"
+    assert payload["instance"]["instanceContext"] == "dev"
+    assert payload["copies"] == 2 and payload["taskSetId"] == 10
+    assert payload["networkInterfaces"] == [
+        {"primaryInterface": True, "network": {"id": "network-8"}}
+    ]
+    assert payload["securityGroups"] == [{"id": "web"}] and payload["ports"] == [{"port": 443}]
+
+
+def test_plan_lookup_rejects_ambiguous_or_incomplete_inventory(sdk, mock_http):
+    from mtn_cloud.exceptions import MTNCloudError
+
+    scope = {"zone_id": 2, "layout_id": 3, "group_id": 1, "resource_pool_id": 4}
+    mock_http.get.side_effect = [
+        {"plans": [{"name": "small", "id": 1}, {"name": "small", "id": 2}]},
+        {"plans": [{"name": "small", "id": 0}]},
+        {"success": False},
+    ]
+    with pytest.raises(ValidationError, match="ambiguous"):
+        sdk.instances.get_service_plan("small", **scope)
+    with pytest.raises(ValidationError, match="valid ID"):
+        sdk.instances.get_service_plan("small", **scope)
+    with pytest.raises(MTNCloudError, match="inventory"):
+        sdk.instances.list_service_plans()

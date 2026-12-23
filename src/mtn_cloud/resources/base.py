@@ -19,6 +19,12 @@ T = TypeVar("T", bound=Resource)
 R = TypeVar("R")
 
 
+def validate_polling(timeout: float, interval: float = 5) -> None:
+    """Check the polling budget before submitting a change."""
+    if not all(math.isfinite(v) and v > 0 for v in (timeout, interval)):
+        raise ValueError("timeout and interval must be positive finite numbers")
+
+
 def wait_for(
     read: Callable[[], R],
     ready: Callable[[R], bool],
@@ -28,8 +34,7 @@ def wait_for(
     interval: float = 5,
 ) -> R:
     """Poll a read after submitting a change once. Respect MTN throttling hints."""
-    if not all(math.isfinite(v) and v > 0 for v in (timeout, interval)):
-        raise ValueError("timeout and interval must be positive finite numbers")
+    validate_polling(timeout, interval)
     deadline = time.monotonic() + timeout
     while True:
         delay = interval

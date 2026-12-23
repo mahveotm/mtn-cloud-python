@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from mtn_cloud.config import MTNCloudConfig
+from mtn_cloud.exceptions import MTNCloudError, NotFoundError
 from mtn_cloud.models.network import Network, NetworkCreate, NetworkUpdate
 from mtn_cloud.resources.networks import NetworksResource
 
@@ -533,3 +534,244 @@ def test_list_subnets_rejects_unrelated_networks(mock_http: MagicMock) -> None:
     }
     with pytest.raises(MTNCloudError, match="matching parent network"):
         NetworksResource(mock_http).list_subnets(298)
+
+
+PRIVATE = {"id": 1, "name": "private", "code": "openstackPrivate"}
+SCOPED = dict(
+    SAMPLE_NETWORK,
+    id=298,
+    name="app",
+    site={"id": 1},
+    zone={"id": 2},
+    zonePool={"id": 3},
+    type=PRIVATE,
+)
+SITE = {"group": {"id": 1, "cloudIds": [2]}}
+PROJECTS = {"data": [{"id": 3, "name": "prod"}]}
+DETAIL = {"network": SCOPED}
+
+
+def test_scoped_discovery_expands_sparse_rows(sdk, mock_http):
+    rows = [
+        {"id": 298, "name": "app"},
+        dict(SCOPED, id=4, site={"id": 2}),
+        dict(SCOPED, id=5, zone={"id": 8}),
+        dict(SCOPED, id=6, zonePool={"id": 9}),
+    ]
+    listing = {"networks": rows}
+    mock_http.get.side_effect = [
+        SITE,
+        PROJECTS,
+        listing,
+        DETAIL,
+        {"networks": rows[:1] + rows[2:]},
+        DETAIL,
+        DETAIL,
+        {"networks": [SCOPED]},
+        {"network": dict(SCOPED, name="other")},
+    ]
+    nets = sdk.networks
+    assert [n.id for n in nets.discover(group=1, resource_pool="prod")] == [298]
+    assert nets.get_by_name("app", cloud_id=2, project_id=3, include_details=True).id == 298
+    with pytest.raises(MTNCloudError, match="changed"):
+        nets.get_by_name("app", include_details=True)
+    with pytest.raises(ValueError, match="group"):
+        nets.discover(resource_pool="prod")
+
+
+def test_network_provision_waits_for_primary_subnet(sdk, mock_http, immediate_polling):
+    types = {"networkTypes": [PRIVATE]}
+    mock_http.get.side_effect = [
+        SITE,
+        PROJECTS,
+        types,
+        NotFoundError("pending"),
+        DETAIL,
+        {"network": dict(SCOPED, subnets=[SAMPLE_SUBNET])},
+        SITE,
+        PROJECTS,
+        types,
+        {"network": dict(SCOPED, zonePool={"id": 7})},
+    ]
+    mock_http.post.return_value = DETAIL
+
+    def provision():
+        return sdk.networks.provision(
+            "app",
+            group=1,
+            resource_pool="prod",
+            type="private",
+            cidr=SAMPLE_SUBNET["cidr"],
+            labels=["ops"],
+            active=True,
+            dhcp_server=True,
+            assign_public_ip=False,
+            dns_secondary="192.168.1.2",
+            allow_static_override=False,
+        )
+
+    assert provision().subnet_ids == [26]
+    assert mock_http.post.call_args.kwargs["json"]["network"]["assignPublicIp"] is False
+    with pytest.raises(MTNCloudError, match="placement") as exc:
+        provision()
+    assert exc.value.response == {"network_id": 298}
+
+
+def test_network_type_selection_and_ipv4_requirement(sdk, mock_http):
+    nets = sdk.networks
+    mock_http.get.side_effect = [
+        {"networkType": PRIVATE},
+        SITE,
+        {"networkTypes": [PRIVATE]},
+        {"networkTypes": []},
+        {"networkTypes": [PRIVATE, dict(PRIVATE, id=2)]},
+    ]
+    with pytest.raises(ValueError, match="IPv4"):
+        nets.create("app", cloud_id=2, group_id=1, type_id=1, cidr="2001:db8::/64")
+    with pytest.raises(ValueError, match="resource_pool"):
+        nets.provision("app", group=1, type="private")
+    with pytest.raises(NotFoundError):
+        nets.get_type_by_name("absent")
+    with pytest.raises(ValueError, match="ambiguous"):
+        nets.get_type_by_name("private")
+    mock_http.post.assert_not_called()
+
+
+def test_network_settings_and_permission_envelopes():
+    settings = {
+        "name": "app",
+        "display_name": "App",
+        "description": "ops",
+        "cidr": "10.0.0.0/24",
+        "gateway": "10.0.0.1",
+        "dns_primary": "10.0.0.2",
+        "dns_secondary": "10.0.0.3",
+        "vlan_id": 23,
+        "switch_id": "sw",
+        "pool_id": 2,
+        "active": True,
+        "dhcp_server": False,
+        "network_domain_id": 3,
+        "search_domains": "example.org",
+        "network_proxy_id": 4,
+        "appliance_url_proxy_bypass": False,
+        "no_proxy": "localhost",
+        "allow_static_override": False,
+        "visibility": "private",
+        "resource_permission_all": False,
+        "resource_permission_site_ids": [1],
+    }
+    create = NetworkCreate(**settings, cloud_id=2, group_id=1).to_api_payload()["network"]
+    update = NetworkUpdate(**settings).to_api_payload()["network"]
+    assert create.pop("resourcePermission") == {"all": False, "sites": [1]}
+    assert update.pop("resourcePermissions") == {"all": False, "sites": [{"id": 1}]}
+    assert create == dict(update, site={"id": 1}, zone={"id": 2})
+    assert update["networkProxy"] == {"id": 4} and update["dhcpServer"] is False
+
+
+def test_network_update_preserves_peering_labels(sdk, mock_http):
+    nets = sdk.networks
+    mock_http.get.side_effect = [
+        {"network": dict(SCOPED, labels=["pcx-group:ops"])},
+        {"network": dict(SCOPED, labels=["web", "pcx-group:ops"])},
+    ]
+    mock_http.put.side_effect = [{"success": True}, {"network": {"id": 8}}]
+    with pytest.raises(ValueError, match="peering"):
+        nets.update(298, labels=["pcx-group:other"])
+    assert nets.update(298, labels=["web"], timeout=5).effective_labels == ["web"]
+    assert mock_http.put.call_args.kwargs["json"]["network"]["labels"] == ["web", "pcx-group:ops"]
+    with pytest.raises(MTNCloudError, match="different ID"):
+        nets.update(298, name="renamed")
+
+
+def test_network_removal_tracks_terminal_errors(sdk, mock_http, immediate_polling):
+    gone = NotFoundError("gone")
+    removing = {"network": dict(SCOPED, status="removing")}
+    mock_http.get.side_effect = [
+        DETAIL,
+        removing,
+        gone,
+        gone,
+        removing,
+        gone,
+        {"network": dict(SCOPED, status="failed")},
+    ]
+    for _ in range(3):
+        assert sdk.networks.delete(298, wait=True)
+    mock_http.delete.assert_called_once()
+    with pytest.raises(MTNCloudError, match="failed"):
+        sdk.networks.wait_until_deleted(298)
+
+
+def test_subnet_project_and_parent_identity(sdk, mock_http):
+    nets = sdk.networks
+    row = {"subnet": SAMPLE_SUBNET}
+    inventory = {"subnets": [SAMPLE_SUBNET]}
+    mock_http.get.side_effect = [
+        inventory,
+        {"networks": [{"id": 298}]},
+        DETAIL,
+        row,
+        row,
+        {"subnets": [], "meta": {"total": 1}},
+        inventory,
+        {"subnets": []},
+        {"subnets": [SAMPLE_SUBNET, dict(SAMPLE_SUBNET, id=27)]},
+    ]
+    assert nets.list_all_subnets(project_id=3)[0].network_id == 298
+    assert nets.get_subnet(26, network_id=298).name == "test-subnet"
+    with pytest.raises(MTNCloudError, match="parent"):
+        nets.get_subnet(26, network_id=299)
+    assert nets.get_subnet_by_name("test-subnet", network_id=298).id == 26
+    with pytest.raises(NotFoundError):
+        nets.get_subnet_by_name("test-subnet")
+    with pytest.raises(ValueError, match="ambiguous"):
+        nets.get_subnet_by_name("test-subnet")
+
+
+def test_subnet_wait_checks_network_and_cidr(sdk, mock_http, immediate_polling):
+    rows = [SAMPLE_SUBNET, {"id": 27, "cidr": "10.1.0.0/24"}]
+    detail = {"network": dict(SCOPED, subnets=rows)}
+    mock_http.get.side_effect = [
+        NotFoundError("pending"),
+        detail,
+        detail,
+        {"network": dict(SCOPED, status="failed")},
+    ]
+    assert sdk.networks.wait_for_subnet(298, cidr=rows[1]["cidr"]).network_id == 298
+    with pytest.raises(ValueError, match="Multiple"):
+        sdk.networks.wait_for_subnet(298)
+    with pytest.raises(MTNCloudError, match="failed"):
+        sdk.networks.wait_for_subnet(298)
+
+
+def test_ip_pool_rejects_inclusive_overlap_before_writing(sdk, mock_http):
+    from mtn_cloud.models.network_services import IPRange
+
+    with pytest.raises(ValueError, match="end"):
+        IPRange(start_address="10.0.0.3", end_address="10.0.0.1")
+    first = IPRange(start_address="10.0.0.1", end_address="10.0.0.5")
+    second = IPRange(start_address="10.0.0.5", end_address="10.0.0.8")
+    with pytest.raises(ValueError, match="overlap"):
+        sdk.ip_pools.create("ops", ip_ranges=[second, first])
+    mock_http.post.return_value = mock_http.put.return_value = {"networkPool": {"id": 3}}
+    pool = sdk.ip_pools.create("ops", ip_ranges=[first], netmask="255.255.255.0")
+    sdk.ip_pools.update(pool.id, name="ops", ip_ranges=[second])
+    mock_http.post.assert_called_once()
+    assert mock_http.put.call_args.kwargs["json"]["networkPool"]["ipRanges"] == [
+        {"startAddress": "10.0.0.5", "endAddress": "10.0.0.8"}
+    ]
+
+
+def test_domain_secret_and_inventory_fallback(managed_api, mock_http):
+    domains = managed_api.network_domains
+    saved = domains.create("app", domain_controller=True, domain_password="private-value")
+    assert "private-value" not in saved.model_dump_json()
+    assert mock_http.post.call_args.kwargs["sensitive"]
+    domains.update(1, active=False)
+    assert mock_http.put.call_args.kwargs["json"] == {"networkDomain": {"active": False}}
+    mock_http.get.side_effect = [
+        NotFoundError("missing"),
+        {"networkDomains": [{"id": 1, "name": "app"}]},
+    ]
+    assert domains.get(1).name == "app"

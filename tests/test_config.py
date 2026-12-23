@@ -179,3 +179,16 @@ class TestMTNCloudConfig:
         """Reject empty values and header injection attempts."""
         with pytest.raises(ValueError):
             MTNCloudConfig(user_agent=user_agent)
+
+
+def test_conflicting_scope_and_identity_settings(tmp_path):
+    with pytest.raises(ValueError, match="combined"):
+        MTNCloudConfig(token="token", token_file=tmp_path / "token")
+    with pytest.raises(ValueError, match="project"):
+        MTNCloudConfig(project="ops", resource_pool=2)
+    with pytest.raises(ValueError, match="distinct"):
+        MTNCloudConfig(allowed_principal_ids=[1, 1])
+    with pytest.raises(ValueError, match="verified HTTPS"):
+        MTNCloudConfig(verify_ssl=False, expected_tenant_id=4)
+    with pytest.raises(ValueError, match="blank"):
+        MTNCloudConfig(group=" ")

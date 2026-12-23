@@ -239,3 +239,93 @@ class TestSecurityGroupsResource:
 
         assert resource.delete_rule(12, 90) is True
         mock_http.delete.assert_called_with("/security-groups/12/rules/90")
+
+
+def test_cidr_rule_separates_source_and_destination_ports():
+    settings = {
+        "direction": "egress",
+        "policy": "accept",
+        "protocol": "tcp",
+        "destination_port_range": "443",
+        "source_type": "cidr",
+        "source": "10.0.0.0/8",
+        "destination_type": "cidr",
+        "destination": "192.0.2.0/24",
+        "ethertype": "IPv4",
+        "priority": 0,
+        "enabled": False,
+    }
+    create = SecurityGroupRuleCreate(**settings).to_api_payload()["rule"]
+    update = SecurityGroupRuleUpdate(**settings).to_api_payload()["rule"]
+    assert create == dict(update, ruleType="customRule", portRange="1-65535")
+    assert update == {
+        "direction": "egress",
+        "policy": "accept",
+        "protocol": "tcp",
+        "destinationPortRange": "443",
+        "sourceType": "cidr",
+        "source": "10.0.0.0/8",
+        "destinationType": "cidr",
+        "destination": "192.0.2.0/24",
+        "ethertype": "IPv4",
+        "priority": 0,
+        "enabled": False,
+    }
+    assert "portRange" not in SecurityGroupRuleCreate(protocol="icmp").to_api_payload()["rule"]
+
+
+def test_project_default_is_verified_after_group_creation(sdk, mock_http):
+    from mtn_cloud.exceptions import MTNCloudError
+
+    sdk.config.group = 1
+    sdk.config.project = 3
+    site = {"group": {"id": 1, "cloudIds": [2]}}
+    pools = {"data": [{"id": 3, "name": "dev"}]}
+    row = {"id": 7, "name": "web", "active": True}
+    loc = {
+        "zone": {"id": 2},
+        "zonePool": {"id": 3},
+        "status": "available",
+        "externalId": "abcdef12-1111-1111-1111-111111111111",
+    }
+    ready = dict(row, locations=[loc])
+    mock_http.post.return_value = {"securityGroup": row}
+    mock_http.get.side_effect = [
+        site,
+        pools,
+        {"securityGroup": ready},
+        site,
+        pools,
+        {"securityGroups": [ready, {"id": 8, "locations": []}]},
+        site,
+        pools,
+        {"securityGroup": dict(row, active=False)},
+    ]
+    groups = sdk.security_groups
+    saved = groups.create("web")
+    assert saved.verified_external_id == loc["externalId"]
+    assert mock_http.post.call_args.kwargs["json"]["securityGroup"]["customOptions"] == {
+        "resourcePoolId": 3
+    }
+    assert [g.id for g in groups.discover(use_default_project=True)] == [7]
+    mock_http.post.return_value = {"securityGroup": dict(row, active=False)}
+    with pytest.raises(MTNCloudError, match="confirm active") as exc:
+        groups.create("web")
+    assert exc.value.response == {"security_group_id": 7}
+
+
+def test_ambiguous_security_group_selection(sdk, mock_http):
+    from mtn_cloud.exceptions import MTNCloudError
+
+    groups = sdk.security_groups
+    mock_http.get.side_effect = [
+        {"data": [{"id": 1, "name": "default"}, {"id": 2, "name": "dev-default-sg"}]},
+        {"data": [{"name": "missing id"}]},
+        {"securityGroups": [{"id": 2, "name": "ops"}]},
+    ]
+    with pytest.raises(ValueError, match="ambiguous"):
+        groups.resolve_ids([], cloud_id=2, resource_pool_id=3, include_default=True)
+    with pytest.raises(MTNCloudError, match="options"):
+        groups.resolve_ids(["ops"], cloud_id=2, resource_pool_id=3)
+    with pytest.raises(MTNCloudError, match="project"):
+        groups.get_by_name("ops", resource_pool_id=3)
