@@ -10,6 +10,17 @@ This changelog covers published releases from 0.3.1 onward. See the
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-24
+
+### Fixed
+
+- Volume, snapshot and MOS bucket operations now reject zero, negative or non-finite timeouts before sending a request that changes cloud resources. Previously, a change could take effect even when the SDK raised `ValueError`.
+
+### Changed
+
+- Expanded SDK tests and added separate CI minimums of 90% statement coverage and 80% branch coverage. The mandatory macOS jobs now run on Python 3.10 and 3.15.
+- Maintainers can now publish to PyPI manually from `main` or a matching version tag.
+
 ## [0.5.1] - 2026-12-21
 
 ### Changed
@@ -147,7 +158,8 @@ commit `e8775e0` immediately after the tag.
 - Network-type discovery requests up to 500 entries so OpenStack types beyond
   the default first page can be found.
 
-[Unreleased]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/mahveotm/mtn-cloud-python/compare/v0.4.2...v0.4.3
